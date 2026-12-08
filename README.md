@@ -1,33 +1,36 @@
-# plaque-assay-form
+# pilot-assay-forms
 
-Bench data-capture form for plaque assays. Submissions go to a Google Sheet.
+Bench data-capture forms for the pilot. Each form is one self-contained HTML
+page; submissions go to a Google Sheet through an Apps Script endpoint.
 
-**Live form:** https://ktremag.github.io/plaque-assay-form/
+**Index:** https://ktremag.github.io/pilot-assay-forms/
 
-One record per plate: run details, cell seeding, infection, overlay, incubation,
-staining, a plate map with per-well dilutions and counts, free-text notes, and
-two optional plate images. The titer in PFU/mL is calculated from the map.
+| Form | Live | Source |
+| --- | --- | --- |
+| Plaque assay | [/plaque/](https://ktremag.github.io/pilot-assay-forms/plaque/) | `plaque/index.html` |
+| Transfection | not built yet | — |
 
 ## Files
 
 | File | What it is |
 | --- | --- |
-| `index.html` | The whole form. Self-contained; no build step. |
+| `index.html` | Landing page listing the forms. |
+| `plaque/index.html` | The plaque assay form. Self-contained; no build step. |
 | `Code.gs` | The Apps Script that receives submissions and writes them to the Sheet. |
 
 ## How it fits together
 
-The page posts a JSON record to an Apps Script web app, which appends it to the
-spreadsheet and saves the two images to a Drive folder called
+A form posts a JSON record to an Apps Script web app, which appends it to the
+spreadsheet and saves any images to a Drive folder called
 "Plaque assay images", putting their links in the row.
 
 - `Assays` — one row per plate, every field plus eight columns per well.
 - `Wells` — the same per-well data in long form, one row per well.
 
-## Changing the form
+## Changing a form
 
-Edit `index.html` and commit. GitHub Pages republishes within a minute or two.
-The submission address lives in `CONFIG.ENDPOINT` near the top of the file.
+Edit its `index.html` and commit. GitHub Pages republishes within a minute or
+two. The submission address lives in `CONFIG.ENDPOINT` near the top of the file.
 
 ## Changing the endpoint
 
@@ -43,7 +46,15 @@ is queued on the device, the form clears for the next plate, and a
 "Retry unsent" button appears. Queued records are also retried when the page is
 next opened.
 
-**A record is written once.** Because the form resends anything it did not see
+**A record is written once.** Because a form resends anything it did not see
 confirmed, a reply lost on the way back would otherwise write the plate twice.
 The script keeps a record's `record_id` unique and ignores a repeat, so a retry
 is always safe.
+
+## Adding the second form
+
+The two forms will share the plate map, the offline queue, the resend-safe
+record IDs, the CSV builders and the styling. That shared runtime is still
+inside `plaque/index.html`; it should be lifted into a shared file at the point
+the transfection form is written, when the seam between "runtime" and "this
+form's schema" is known from two examples rather than guessed from one.

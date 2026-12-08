@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pilot Assay Forms</title>
+<meta name="description" content="Bench data-capture forms for the pilot.">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f0f0f0);--dim:light-dark(#555,#a8a8a8);
+--line:light-dark(#000,#c9c9c9);--rule:light-dark(#bbb,#4a4a4a)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,Arial,Helvetica,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:0 max(5vw,16px)}
+h1{font-family:"Times New Roman",Times,serif;font-size:clamp(26px,3.6vw,36px);margin:0;line-height:1.1}
+header{border-bottom:3px double var(--line);padding:26px 0 16px}
+header p{margin:7px 0 0;color:var(--dim);font-size:14px}
+ul{list-style:none;padding:0;margin:22px 0 40px}
+li{border:1px solid var(--line);padding:14px 16px;margin-bottom:12px}
+li a{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:20px;color:var(--ink);text-decoration:none;border-bottom:2px solid var(--line)}
+li p{margin:6px 0 0;color:var(--dim);font-size:14px}
+li.soon{border-style:dashed;border-color:var(--rule)}
+li.soon span{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:20px;color:var(--dim)}
+footer{border-top:1px solid var(--rule);padding:14px 0 30px;color:var(--dim);font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Pilot Assay Forms</h1>
+  <p>One record per plate. Open the form for the assay you ran.</p>
+</div></header>
+<div class="wrap">
+  <ul>
+    <li>
+      <a href="plaque/">Plaque assay</a>
+      <p>Run details, cell seeding, infection, overlay, incubation and staining, a plate map with per-well dilutions and counts, and the titer in PFU/mL.</p>
+    </li>
+    <li class="soon">
+      <span>Transfection</span>
+      <p>Not built yet.</p>
+    </li>
+  </ul>
+</div>
+<footer><div class="wrap">Submissions are kept on your device until they send, so a dropped connection will not lose a plate.</div></footer>
+</body>
+</html>

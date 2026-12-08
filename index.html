@@ -41,7 +41,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 </style>
 <header class="top"><div class="wrap">
   <h1>Plaque Assay Record</h1>
-  <p>Please submit this form for each plate that you attempted. Dilutions and counts go on the plate map; the titer is calculated from them.</p>
+  <p>Please submit this form for each plate that you attempted.</p>
   <div class="who" id="who"></div>
 </div></header>
 
@@ -814,7 +814,7 @@ pending=readLS(OUT,[]); records=readLS(HIST,[]);
 renderPending(); renderRecs(); updateStatus();
 $('#retry').addEventListener('click',flush);
 window.addEventListener('online',()=>{if(pending.length&&CONFIG.ENDPOINT)flush()});
-$('#who').textContent=CONFIG.ENDPOINT?'Submissions go to the study spreadsheet':'No submission address set';
+$('#who').textContent=CONFIG.ENDPOINT?'Submissions go to the study spreadsheet':'No submission address set'; 
 if(!CONFIG.ENDPOINT)note('This copy of the page has no submission address set, so <b>Submit</b> only keeps records on this device. Whoever set it up needs to paste the Apps Script URL into CONFIG.ENDPOINT near the top of the page source.',true);
 else if(pending.length){
  note(pending.length+' record'+(pending.length===1?'':'s')+' from an earlier session did not reach the spreadsheet. Sending now.',true);

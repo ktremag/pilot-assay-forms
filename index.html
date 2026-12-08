@@ -120,15 +120,19 @@ table.dil{border-collapse:collapse;font-size:13px;margin-top:11px;min-width:360p
 table.dil th,table.dil td{text-align:right;padding:4px 9px;border:1px solid var(--rule);white-space:nowrap}
 table.dil th:first-child,table.dil td:first-child{text-align:left}
 table.dil thead th{background:var(--soft);font-weight:700}
+.plate.nocount .countonly{display:none}
+.plate .dilonly{display:none}
+.plate.nocount .dilonly{display:block}
 @media(max-width:600px){.well .wid{display:none}.well{gap:0}}
 </style>
 <div class="plate" id="plateBlock">
   <h3>Plate map</h3>
-  <p class="cap">Each well carries its own dilution, count, counting method and counter. Replicates are read off the map.</p>
+  <p class="cap countonly">Each well carries its own dilution, count, counting method and counter. Replicates are read off the map.</p>
+  <p class="cap dilonly">Lay out the dilutions you intended, so the plate image can be read against them later.</p>
   <div class="ptools">
     <div class="seg" role="group" aria-label="Plate mode">
       <button id="mPaint" aria-pressed="true">Set dilutions</button>
-      <button id="mCount" aria-pressed="false">Enter counts</button>
+      <button id="mCount" class="countonly" aria-pressed="false">Enter counts</button>
     </div>
     <span class="lb" id="brushLb">Paint:</span>
     <span id="brushes" style="display:flex;flex-wrap:wrap;gap:5px"></span>
@@ -136,16 +140,22 @@ table.dil thead th{background:var(--soft);font-weight:700}
     <button class="chip" id="clearPlate">Clear plate</button>
   </div>
   <div class="pgrid" id="pgrid"></div>
-  <div class="legend">
+  <div class="legend countonly">
     <span><i style="background:var(--fill)"></i>Counted</span>
     <span><i style="border-width:2px"></i>No plaques (true zero)</span>
     <span><i style="background:repeating-linear-gradient(45deg,transparent,transparent 2px,var(--rule) 2px,var(--rule) 3px)"></i>Cannot determine</span>
     <span><i style="border-style:double;border-width:3px;background:var(--soft)"></i>Control well</span>
     <span><i style="border-style:dotted;border-color:var(--rule)"></i>Not used</span>
   </div>
+  <div class="legend dilonly">
+    <span><i style="border-width:2px"></i>Dilution set</span>
+    <span><i style="border-style:double;border-width:3px;background:var(--soft)"></i>Control well</span>
+    <span><i style="border-style:dotted;border-color:var(--rule)"></i>Not used</span>
+  </div>
   <div class="editor" id="editor"></div>
-  <p class="hint">In <b>Set dilutions</b>, pick a dilution and tap wells to paint it. In <b>Enter counts</b>, tap a well and type the number. Enter saves and moves to the next well.</p>
-  <div class="tbox">
+  <p class="hint countonly">In <b>Set dilutions</b>, pick a dilution and tap wells to paint it. In <b>Enter counts</b>, tap a well and type the number. Enter saves and moves to the next well.</p>
+  <p class="hint dilonly">Pick a dilution and tap wells to paint it, so the layout of the plate is on record even though it could not be counted.</p>
+  <div class="tbox countonly">
     <div class="lb">Calculated titer</div>
     <div class="tbig" id="titer">&mdash;</div>
     <div class="why" id="titerWhy">Enter the inoculum volume above, then dilutions and counts on the map.</div>
@@ -408,8 +418,11 @@ function updateCond(){
  S.forEach((sec,i)=>{const fs=$(`fieldset[data-sec="${i}"]`); if(fs)fs.hidden=!!(sec.cond&&!sec.cond(st.v))});
  FIELDS.forEach(f=>{const box=$(`.f[data-fk="${f.k}"]`); if(!box)return;
   const show=(!f.cond||f.cond(st.v))&&!secHidden(f); box.hidden=!show; if(!show)box.classList.remove('bad')});
- /* No counts means no plate map: nothing to tap, nothing to total. */
- PLATE.hidden=!counting();
+ /* The map stays once the question is answered: a plate that could not be
+    counted still has a layout worth recording against its image. */
+ PLATE.hidden=!(st.v.could_count==='Yes'||st.v.could_count==='No');
+ PLATE.classList.toggle('nocount',!counting());
+ if(!counting()&&st.mode!=='paint')setMode('paint');
 }
 
 /* ---------- images ---------- */
@@ -477,11 +490,19 @@ function renderBrushes(){
 }
 function wellHTML(id){
  const x=w(id); let mid='·', cls=x.state;
+ const dil=(x.state==='count'||x.state==='zero')?(DL[x.dil]||'—'):'';
+ if(!counting()){
+  /* Dilutions only: the dilution is the reading, so it takes the big slot. */
+  if(x.state==='control')mid='C';
+  else if(x.state==='unused')mid='·';
+  else {mid=DL[x.dil]||'–'; cls='pending'}
+  return `<button type="button" class="well s-${cls}" data-w="${id}" aria-pressed="${st.sel===id}" aria-label="Well ${id}">
+  <span class="wid">${id}</span><span class="wn" style="font-size:12px">${mid}</span></button>`;
+ }
  if(x.state==='count'){mid=x.n===''?'–':esc(x.n); if(x.n==='')cls='pending'}
  else if(x.state==='zero')mid='0';
  else if(x.state==='cnd')mid='?';
  else if(x.state==='control')mid='C';
- const dil=(x.state==='count'||x.state==='zero')?(DL[x.dil]||'—'):'';
  const need=showErr&&((x.state==='count'&&(x.n===''||x.dil===''))||(x.state==='zero'&&x.dil===''));
  return `<button type="button" class="well s-${cls}${need?' need':''}" data-w="${id}" aria-pressed="${st.sel===id}" aria-label="Well ${id}">
   <span class="wid">${id}</span><span class="wn">${mid}</span><span class="wd">${dil}</span></button>`;
@@ -514,8 +535,22 @@ function tapWell(id){
 }
 function renderEditor(){
  const e=$('#editor');
- if(!st.sel){e.innerHTML='<p class="hint" style="margin:0">Tap a well to set its dilution, state, count, method and counter.</p>';return}
+ if(!st.sel){e.innerHTML='<p class="hint" style="margin:0">'+(counting()
+   ?'Tap a well to set its dilution, state, count, method and counter.'
+   :'Tap a well to set the dilution you intended for it.')+'</p>';return}
  const id=st.sel,x=w(id),ids=wellIds(),isRead=READ.includes(x.state);
+ if(!counting()){
+  /* Dilutions only: state is set by the brushes, and there is nothing to count. */
+  e.innerHTML=`<h4>Well ${esc(id)}</h4><div class="erow">
+  <div${x.state==='control'?' hidden':''}><label for="eDil">Intended dilution</label><select id="eDil"><option value="">&mdash; select &mdash;</option>${DILS.map(d=>`<option value="${d.v}"${x.dil===d.v?' selected':''}>${d.l}</option>`).join('')}</select></div>
+  <div${x.state==='control'?'':' hidden'}><label for="eCtrl">Control type</label><select id="eCtrl"><option value="">&mdash; select &mdash;</option>${CTRL.map(r=>`<option${x.ctrl===r?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+  </div>
+  <p class="hint">Use the <b>Control</b> and <b>Not used</b> buttons above to mark wells that were not part of the series.</p>`;
+  const save=()=>{saveDraft();renderPlate();updateStatus()};
+  const d0=$('#eDil'); if(d0)d0.addEventListener('change',ev=>{x.dil=ev.target.value; if(x.state==='unused')x.state='count'; save()});
+  const c0=$('#eCtrl'); if(c0)c0.addEventListener('change',ev=>{x.ctrl=ev.target.value;save()});
+  return;
+ }
  e.innerHTML=`<h4>Well ${esc(id)}</h4><div class="erow">
   <div><label for="eState">State</label><select id="eState">${STATES.map(s=>`<option value="${s.v}"${x.state===s.v?' selected':''}>${esc(s.l)}</option>`).join('')}</select></div>
   <div${(x.state==='count'||x.state==='zero')?'':' hidden'}><label for="eDil">Dilution</label><select id="eDil"><option value="">&mdash; select &mdash;</option>${DILS.map(d=>`<option value="${d.v}"${x.dil===d.v?' selected':''}>${d.l}</option>`).join('')}</select></div>

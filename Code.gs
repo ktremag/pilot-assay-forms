@@ -17,10 +17,19 @@
 var IMAGE_FOLDER = 'Plaque assay images';
 
 function doPost(e) {
+  var lock = LockService.getScriptLock();
   try {
     if (!e || !e.postData || !e.postData.contents) throw new Error('empty request');
     var p = JSON.parse(e.postData.contents);
+    lock.waitLock(25000);
     var ss = SpreadsheetApp.getActive();
+
+    /* The form resends a record whenever it did not see a confirmation, so a
+       reply lost on the way back would otherwise write the plate twice. Each
+       record_id is written once and only once. */
+    if (p.record_id && alreadyRecorded_(ss, p.record_id)) {
+      return json_({ ok: true, record_id: p.record_id, duplicate: true });
+    }
 
     var img = saveImages_(p);
     var cols = (p.assay && p.assay.columns || []).concat(['image_pre_url', 'image_post_url']);
@@ -33,7 +42,23 @@ function doPost(e) {
     return json_({ ok: true, record_id: p.record_id || '' });
   } catch (err) {
     return json_({ ok: false, error: String(err && err.message || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (ignored) {}
   }
+}
+
+/** Has this record_id already been written to the Assays sheet? */
+function alreadyRecorded_(ss, id) {
+  var sh = ss.getSheetByName('Assays');
+  if (!sh || sh.getLastRow() < 2 || sh.getLastColumn() < 1) return false;
+  var header = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  var col = header.indexOf('record_id');
+  if (col < 0) return false;
+  var ids = sh.getRange(2, col + 1, sh.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === String(id)) return true;
+  }
+  return false;
 }
 
 function doGet() {

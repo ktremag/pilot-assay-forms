@@ -41,7 +41,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 </style>
 <header class="top"><div class="wrap">
   <h1>Plaque Assay Record</h1>
-  <p>Please submit this form for each plate that you attempted.</p>
+  <p>Please submit this form for each plate that you attempted. Dilutions and counts go on the plate map; the titer is calculated from them.</p>
   <div class="who" id="who"></div>
 </div></header>
 
@@ -749,7 +749,7 @@ async function flush(){
  }
  if(b)b.disabled=false;
  renderPending(); renderRecs();
- if(sent&&!failed)$('#status').textContent=sent+' record'+(sent===1?'':'s')+' saved to the spreadsheet. '+updateStatusText();
+ if(sent&&!failed)$('#status').textContent=sent+' record'+(sent===1?'':'s')+' submitted. '+updateStatusText();
  if(failed)$('#status').innerHTML='<b>Not sent:</b> '+esc(failed.message)+'. '+pending.length+' record'+(pending.length===1?' is':'s are')+' kept on this device. Press Retry unsent.';
 }
 async function submit(){
@@ -814,10 +814,12 @@ pending=readLS(OUT,[]); records=readLS(HIST,[]);
 renderPending(); renderRecs(); updateStatus();
 $('#retry').addEventListener('click',flush);
 window.addEventListener('online',()=>{if(pending.length&&CONFIG.ENDPOINT)flush()});
-$('#who').textContent=CONFIG.ENDPOINT?'Submissions go to the study spreadsheet':'No submission address set'; 
-if(!CONFIG.ENDPOINT)note('This copy of the page has no submission address set, so <b>Submit</b> only keeps records on this device. Whoever set it up needs to paste the Apps Script URL into CONFIG.ENDPOINT near the top of the page source.',true);
+/* Nothing is said while the form is working normally. The only standing
+   message is the one that matters to whoever is filling it in: this copy
+   cannot send, so do not start work in it. */
+if(!CONFIG.ENDPOINT)note('This form is not set up to send anything yet, so nothing you enter here will reach the study team. Please let them know before you fill it in.',true);
 else if(pending.length){
- note(pending.length+' record'+(pending.length===1?'':'s')+' from an earlier session did not reach the spreadsheet. Sending now.',true);
+ note(pending.length+' record'+(pending.length===1?'':'s')+' from an earlier session '+(pending.length===1?'has':'have')+' not been sent yet. Trying again now.',true);
  flush();
 }
 }

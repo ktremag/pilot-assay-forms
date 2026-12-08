@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plaque Assay Record</title>
+<meta name="description" content="Bench data-capture form for plaque assays: plate map, per-well counts, automatic PFU/mL titer.">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a printed laboratory worksheet — plain, legible, no decoration.
+   IDEA: a classic HTML form: black rules on white, Times headings, Arial body.
+   PICTURE: the plate map, sitting inside the infection block where it belongs.
+   COLOUR: white and black only; one red reserved for what is missing or wrong.
+   LAYOUT: one column of ruled fieldsets, a fixed footer carrying the titer. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f0f0f0);--dim:light-dark(#555,#a8a8a8);
+--line:light-dark(#000,#c9c9c9);--rule:light-dark(#bbb,#4a4a4a);--fill:light-dark(#000,#e8e8e8);
+--on:light-dark(#fff,#0e0e0e);--soft:light-dark(#f2f2f2,#232323);--err:light-dark(#c00000,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,Arial,Helvetica,sans-serif;overflow-x:clip;padding-bottom:92px}
+h1,h2,h3{font-family:"Times New Roman",Times,serif;line-height:1.1;text-wrap:balance;margin:0;font-weight:700}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,14px)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:0;padding:8px 9px;width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--fill);outline-offset:1px}
+.mono{font-family:"Courier New",Courier,monospace;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:3px double var(--line)}
+.top .wrap{padding-top:20px;padding-bottom:14px}
+.top h1{font-size:clamp(26px,3.6vw,36px)}
+.top p{margin:6px 0 0;color:var(--dim);font-size:14px;max-width:66ch}
+.top .who{margin-top:8px;font-size:13px;color:var(--dim);font-family:"Courier New",Courier,monospace}
+</style>
+<header class="top"><div class="wrap">
+  <h1>Plaque Assay Record</h1>
+  <p>Please submit this form for each plate that you attempted. Dilutions and counts go on the plate map; the titer is calculated from them.</p>
+  <div class="who" id="who"></div>
+</div></header>
+
+<style>
+.note{margin:16px 0 0;padding:10px 12px;font-size:14px;border:1px solid var(--line);background:var(--soft)}
+.note.warn{border-color:var(--err);color:var(--err);background:var(--bg)}
+.note b{font-weight:700}
+</style>
+<div class="wrap"><div id="access" class="note" hidden></div></div>
+
+<style>
+.form{padding:18px 0 8px}
+fieldset{border:1px solid var(--line);margin:0 0 18px;padding:12px 14px 16px}
+legend{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:19px;padding:0 7px}
+legend small{font-family:Roboto,Arial,sans-serif;font-weight:400;color:var(--dim);font-size:13px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px}
+.f{min-width:0}.f.wide{grid-column:1/-1}
+.f .lab{display:flex;gap:8px;align-items:baseline;font-size:13px;margin-bottom:4px}
+.f .lab .req{color:var(--err);font-weight:700}
+.f .na{margin-left:auto;display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.f .na input{width:auto;min-height:0;margin:0}
+.f .help{font-size:12px;color:var(--dim);margin:3px 0 0}
+.f .units{display:flex;gap:5px}.f .units select{width:auto;flex:0 0 auto;min-width:88px}
+.f.isna input,.f.isna select,.f.isna textarea{color:var(--dim);background:var(--soft)}
+.f.bad input,.f.bad select,.f.bad textarea{border:2px solid var(--err)}
+textarea{min-height:132px;resize:vertical}
+.drop{border:1px dashed var(--line);padding:11px;text-align:center;font-size:13.5px;color:var(--dim)}
+.drop.has{border-style:solid;color:var(--ink)}
+.drop img{max-width:100%;max-height:150px;display:block;margin:0 auto 8px;border:1px solid var(--line)}
+.drop input[type=file]{margin-top:8px}
+</style>
+<section class="form"><div class="wrap" id="form"></div></section>
+
+<style>
+.plate{border:1px solid var(--line);padding:12px 14px 16px;margin:0 0 18px}
+.plate h3{font-size:19px;margin-bottom:3px}
+.plate .cap{font-size:13px;color:var(--dim);margin:0 0 11px}
+.ptools{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-bottom:12px}
+.ptools .lb{font-size:13px;color:var(--dim)}
+.seg{display:inline-flex;border:1px solid var(--line)}
+.seg button{background:var(--bg);border:0;border-right:1px solid var(--line);padding:9px 13px;font-size:14px;cursor:pointer;min-height:44px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--fill);color:var(--on);font-weight:700}
+.chip{border:1px solid var(--line);background:var(--bg);padding:8px 11px;font-size:13px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--fill);color:var(--on);font-weight:700}
+.pgrid{display:grid;gap:5px}
+.plab{display:grid;place-items:center;font:700 12px/1 "Courier New",Courier,monospace;color:var(--dim)}
+.well{position:relative;aspect-ratio:1;border:1px solid var(--line);border-radius:50%;background:var(--bg);
+display:grid;place-content:center;gap:1px;cursor:pointer;padding:2px;min-width:0;min-height:40px}
+.well .wid{font:400 9px/1 "Courier New",Courier,monospace;color:var(--dim)}
+.well .wn{font:700 clamp(13px,2.2vw,18px)/1 "Courier New",Courier,monospace}
+.well .wd{font:400 9px/1 "Courier New",Courier,monospace;color:var(--dim)}
+.well.s-count{background:var(--fill);color:var(--on)}
+.well.s-count .wid,.well.s-count .wd{color:var(--on);opacity:.8}
+.well.s-zero,.well.s-pending{border-width:2px}
+.well.s-pending .wn{color:var(--dim)}
+.well.s-cnd{background:repeating-linear-gradient(45deg,transparent,transparent 3px,var(--rule) 3px,var(--rule) 4px)}
+.well.s-ctrl{background:var(--soft);border-style:double;border-width:3px}
+.well.s-unused{border-style:dotted;border-color:var(--rule);color:var(--dim)}
+.well.s-unused .wn{font-size:11px;font-weight:400}
+.well.need{border:2px solid var(--err);color:var(--err)}
+.well[aria-pressed=true]{outline:3px solid var(--fill);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:3px 15px;margin-top:11px;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:50%;border:1px solid var(--line);margin-right:5px;vertical-align:-1px}
+.editor{margin-top:13px;border:1px solid var(--line);padding:12px;background:var(--soft)}
+.editor h4{margin:0 0 9px;font:700 15px/1.2 "Times New Roman",Times,serif}
+.erow{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.erow label{display:block;font-size:12px;color:var(--dim);margin-bottom:3px}
+.hint{font-size:12.5px;color:var(--dim);margin:9px 0 0}
+.tbox{margin-top:13px;border:1px solid var(--line);padding:12px}
+.tbox .lb{font-size:12px;color:var(--dim)}
+.tbig{font:700 clamp(22px,3.6vw,32px)/1.05 "Courier New",Courier,monospace;margin:2px 0 6px}
+.tbox .why{font-size:13.5px;color:var(--dim);max-width:60ch}
+.tbox .why b{color:var(--ink);font-weight:700}
+table.dil{border-collapse:collapse;font-size:13px;margin-top:11px;min-width:360px}
+table.dil th,table.dil td{text-align:right;padding:4px 9px;border:1px solid var(--rule);white-space:nowrap}
+table.dil th:first-child,table.dil td:first-child{text-align:left}
+table.dil thead th{background:var(--soft);font-weight:700}
+@media(max-width:600px){.well .wid{display:none}.well{gap:0}}
+</style>
+<div class="plate" id="plateBlock">
+  <h3>Plate map</h3>
+  <p class="cap">Each well carries its own dilution, count, counting method and counter. Replicates are read off the map.</p>
+  <div class="ptools">
+    <div class="seg" role="group" aria-label="Plate mode">
+      <button id="mPaint" aria-pressed="true">Set dilutions</button>
+      <button id="mCount" aria-pressed="false">Enter counts</button>
+    </div>
+    <span class="lb" id="brushLb">Paint:</span>
+    <span id="brushes" style="display:flex;flex-wrap:wrap;gap:5px"></span>
+    <button class="chip" id="fillRows">Auto-fill series &darr;</button>
+    <button class="chip" id="clearPlate">Clear plate</button>
+  </div>
+  <div class="pgrid" id="pgrid"></div>
+  <div class="legend">
+    <span><i style="background:var(--fill)"></i>Counted</span>
+    <span><i style="border-width:2px"></i>No plaques (true zero)</span>
+    <span><i style="background:repeating-linear-gradient(45deg,transparent,transparent 2px,var(--rule) 2px,var(--rule) 3px)"></i>Cannot determine</span>
+    <span><i style="border-style:double;border-width:3px;background:var(--soft)"></i>Control well</span>
+    <span><i style="border-style:dotted;border-color:var(--rule)"></i>Not used</span>
+  </div>
+  <div class="editor" id="editor"></div>
+  <p class="hint">In <b>Set dilutions</b>, pick a dilution and tap wells to paint it. In <b>Enter counts</b>, tap a well and type the number. Enter saves and moves to the next well.</p>
+  <div class="tbox">
+    <div class="lb">Calculated titer</div>
+    <div class="tbig" id="titer">&mdash;</div>
+    <div class="why" id="titerWhy">Enter the inoculum volume above, then dilutions and counts on the map.</div>
+    <div class="scroll"><table class="dil" id="dilTable"></table></div>
+  </div>
+</div>
+
+<style>
+.bar{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);z-index:9}
+.bar .wrap{display:flex;gap:11px;align-items:center;padding-top:10px;padding-bottom:10px}
+.bar .st{font-size:13px;color:var(--dim);flex:1;min-width:0}
+.bar .st b{color:var(--err);font-weight:700}
+.bar .bt{font:700 14px/1.2 "Courier New",Courier,monospace;white-space:nowrap}
+.bar .bt span{display:block;font:400 11px/1.2 Roboto,Arial,sans-serif;color:var(--dim)}
+.btn{background:var(--fill);color:var(--on);border:1px solid var(--line);padding:11px 18px;font-weight:700;cursor:pointer;min-height:46px}
+.btn.ghost{background:var(--bg);color:var(--ink);font-weight:400}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+@media(max-width:620px){.bar .bt{display:none}.btn{padding:11px 13px}}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="st" id="status">Draft is kept on this device as you type.</div>
+  <div class="bt" id="barTiter" hidden></div>
+  <button class="btn ghost" id="retry" hidden>Retry unsent</button>
+  <button class="btn ghost" id="copyRow">Download row</button>
+  <button class="btn" id="submit">Submit record</button>
+</div></div>
+
+<style>
+.recs{border-top:3px double var(--line);padding:22px 0 30px}
+.recs h2{font-size:22px;margin-bottom:3px}
+.recs .sub{color:var(--dim);font-size:13.5px;margin:0 0 13px;max-width:70ch}
+.exp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+table.rt{border-collapse:collapse;width:100%;font-size:13.5px}
+table.rt th,table.rt td{text-align:left;padding:7px 9px;border:1px solid var(--rule);vertical-align:top}
+table.rt thead th{background:var(--soft);font-weight:700;white-space:nowrap}
+table.rt td.n{text-align:right;white-space:nowrap;font-family:"Courier New",Courier,monospace}
+.flag{display:inline-block;font-size:11px;padding:0 5px;border:1px solid var(--err);color:var(--err);margin-right:3px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:9px;border:1px solid var(--rule);margin-bottom:8px}.stack td{display:flow-root;border:0;padding:3px 7px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.2em;margin-inline-start:-8.6em;white-space:normal;color:var(--dim);font-size:12px}.stack td:empty{display:none}}
+</style>
+<section class="recs"><div class="wrap">
+  <h2>Submitted records</h2>
+  <p class="sub" id="recsSub">Loading&hellip;</p>
+  <div class="exp">
+    <button class="btn ghost" id="expAssay">Export assays.csv</button>
+    <button class="btn ghost" id="expWells">Export wells.csv</button>
+  </div>
+  <div class="scroll"><table class="rt stack" id="recsT"></table></div>
+</div></section>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+</script>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const NA='N/A';
+
+/* ======================================================================
+   WHERE SUBMISSIONS GO
+   Paste the Apps Script web app URL between the quotes, save, re-upload.
+   Until it is set, the form still works and keeps records on this device.
+   ====================================================================== */
+const CONFIG={ENDPOINT:'https://script.google.com/macros/s/AKfycbzK4XYZM25Gnt5e_6hjyRqipLPU4JgPGYhchcp0mSnlXCR2rWYOf-yiJwMyoTMCGv19/exec',MAX_IMAGE_PX:1600,IMAGE_QUALITY:0.82};
+/* ==================================================================== */
+
+const V={
+
+
+ cells:['Vero','Vero E6','Vero E6-TMPRSS2','MDCK','MDCK-SIAT1','A549','A549-ACE2','HEK293T','BHK-21','Huh7','LLC-MK2','RD','HeLa','Other'],
+ ratio:['1:1','1:2','1:3','1:4','2:1','3:1','4:1','9:1','Other'],
+ densU:['cells/well','cells/cm²','cells/mL'],
+ vessel:['6-well plate','12-well plate','24-well plate','48-well plate','96-well plate','Other (no plate map)'],
+ media:['DMEM + 10% FBS + 1% P/S','DMEM + 2% FBS + 1% P/S','EMEM + 10% FBS + 1% P/S','MEM + 5% FBS + 1% P/S','DMEM/F-12 + 10% FBS','Opti-MEM (serum-free)','Serum-free + TPCK-trypsin','Other'],
+ conf:['<50%','50–70%','70–90%','90–100% (just confluent)','Overgrown / multilayered','Not assessed'],
+ temp:['37 °C','35 °C','34 °C','33 °C','Room temperature','4 °C','Other'],
+ yn:['Yes','No'],
+ wash:['PBS','DPBS','HBSS','Serum-free media','Other'],
+ diluent:['Serum-free DMEM','Serum-free MEM','Opti-MEM','PBS + 0.2% BSA','PBS','Virus transport media','Other'],
+ gel:['Agarose (SeaPlaque, low-melting)','Agarose (standard)','Avicel (microcrystalline cellulose)','Carboxymethylcellulose (CMC)','Methylcellulose','Agar (bacteriological)','None (liquid overlay)','Other'],
+
+ fixative:['4% paraformaldehyde','10% neutral buffered formalin','Methanol (100%)','Methanol:acetic acid 3:1','Ice-cold acetone','80% acetone/PBS','Glutaraldehyde','Formalin-containing crystal violet (single step)','Other'],
+ stain:['Crystal violet','Methylene blue','Neutral red','Giemsa','Immunostain (ICC / focus-forming)','None (unstained or live imaging)','Other'],
+ method:['Manual, by eye on a light box','Manual, from the plate image','Automated (plate imager)','Automated (ImageJ or Fiji macro)','Automated (other software)','Other']
+};
+
+/* field schema — this order is the CSV column order */
+const S=[
+ {n:'Run',f:[
+  {k:'operator',l:'Pseudonymous name',t:'text',req:1,hard:1,ph:'Happy hippo'},
+  {k:'attempt_number',l:'Attempt number',t:'num',req:1,hard:1,min:1,step:1,ph:'1',h:'Which attempt at this plate is this?'},
+  {k:'assay_date',l:'Date run',t:'date',req:1,hard:1},
+  {k:'plate_name',l:'Plate name',t:'text',ph:'Anything that helps you find it again'},
+  {k:'sample_id',l:'Sample / virus ID',t:'text',ph:'Stock or sample identifier'},
+  {k:'passage_history',l:'Passage history',t:'text',ph:'e.g. Vero p3 → p4',h:'Cell line and passage number of the stock.'}]},
+ {n:'Cell seeding',f:[
+  {k:'cell_line',l:'Cell line',t:'sel',o:V.cells,req:1,hard:1},
+  {k:'cell_line_other',l:'Cell line (specify)',t:'text',cond:s=>s.cell_line==='Other'},
+  {k:'coculture',l:'Co-culture?',t:'sel',o:V.yn},
+  {k:'coculture_partner',l:'Second cell line',t:'sel',o:V.cells,cond:s=>s.coculture==='Yes'},
+  {k:'coculture_partner_other',l:'Second line (specify)',t:'text',cond:s=>s.coculture==='Yes'&&s.coculture_partner==='Other'},
+  {k:'coculture_ratio',l:'Co-culture ratio',t:'sel',o:V.ratio,cond:s=>s.coculture==='Yes',h:'First line : second line.'},
+  {k:'coculture_ratio_other',l:'Ratio (specify)',t:'text',cond:s=>s.coculture==='Yes'&&s.coculture_ratio==='Other'},
+  {k:'seeding_density',l:'Seeding density',t:'num',us:V.densU,min:0,ph:'300000'},
+  {k:'cell_passage',l:'Cell passage number',t:'num',min:0,step:1},
+  {k:'vessel',l:'Vessel format',t:'sel',o:V.vessel,req:1,hard:1,h:'Sets the plate map.'},
+  {k:'vessel_other',l:'Vessel (specify)',t:'text',cond:s=>s.vessel==='Other (no plate map)'},
+  {k:'media',l:'Growth media composition',t:'sel',o:V.media},
+  {k:'media_other',l:'Media (specify)',t:'text',cond:s=>s.media==='Other',wide:1},
+  {k:'confluency',l:'Confluency at infection',t:'sel',o:V.conf}]},
+ {n:'Infection',f:[
+  {k:'inoculum_volume',l:'Inoculum volume per well',t:'num',u:'µL',req:1,hard:1,min:0,ph:'200',h:'The titer is calculated from this volume.'},
+  {k:'adsorption_time',l:'Adsorption time',t:'num',u:'min',min:0},
+  {k:'adsorption_temp',l:'Adsorption temperature',t:'sel',o:V.temp},
+  {k:'adsorption_temp_other',l:'Adsorption temp (specify)',t:'text',cond:s=>s.adsorption_temp==='Other'},
+  {k:'rocking',l:'Rocked during adsorption?',t:'sel',o:V.yn},
+  {k:'wash',l:'Post-adsorption wash?',t:'sel',o:V.yn},
+  {k:'wash_buffer',l:'Wash buffer',t:'sel',o:V.wash,cond:s=>s.wash==='Yes'},
+  {k:'wash_buffer_other',l:'Wash buffer (specify)',t:'text',cond:s=>s.wash==='Yes'&&s.wash_buffer==='Other'},
+  {k:'wash_count',l:'Number of washes',t:'num',cond:s=>s.wash==='Yes',min:1,step:1},
+  {k:'diluent',l:'Dilution diluent',t:'sel',o:V.diluent},
+  {k:'diluent_other',l:'Diluent (specify)',t:'text',cond:s=>s.diluent==='Other'}]},
+ {n:'Overlay',f:[
+  {k:'gelling_agent',l:'Gelling agent',t:'sel',o:V.gel},
+  {k:'gelling_agent_other',l:'Gelling agent (specify)',t:'text',cond:s=>s.gelling_agent==='Other'},
+  {k:'gelling_conc',l:'Gelling agent concentration',t:'num',u:'% w/v',min:0,step:0.01,cond:s=>s.gelling_agent!=='None (liquid overlay)',ph:'0.6'},
+  {k:'trypsin_conc',l:'Trypsin in overlay',t:'num',u:'µg/mL',min:0,h:'Set N/A if no trypsin was added.'},
+  {k:'overlay_volume',l:'Overlay volume per well',t:'num',u:'mL',min:0,step:0.1,ph:'2'},
+  {k:'overlay_media',l:'Overlay media base',t:'sel',o:V.media},
+  {k:'overlay_media_other',l:'Overlay media (specify)',t:'text',cond:s=>s.overlay_media==='Other',wide:1}]},
+ {n:'Incubation before overlay removal',f:[
+  {k:'incubation_duration',l:'Incubation duration',t:'num',us:['h','days'],min:0,step:0.5,ph:'72'},
+  {k:'incubation_temp',l:'Incubation temperature',t:'sel',o:V.temp},
+  {k:'incubation_temp_other',l:'Incubation temp (specify)',t:'text',cond:s=>s.incubation_temp==='Other'},
+  {k:'overlay_removed',l:'Overlay removed before fixing?',t:'sel',o:V.yn}]},
+ {n:'Fixation and staining',f:[
+  {k:'fixative',l:'Fixative',t:'sel',o:V.fixative},
+  {k:'fixative_other',l:'Fixative (specify)',t:'text',cond:s=>s.fixative==='Other'},
+  {k:'fixative_conc',l:'Fixative concentration',t:'num',u:'%',min:0,step:0.1},
+  {k:'fixation_duration',l:'Fixation duration',t:'num',us:['min','h'],min:0},
+  {k:'stain',l:'Stain type',t:'sel',o:V.stain},
+  {k:'stain_other',l:'Stain (specify)',t:'text',cond:s=>s.stain==='Other'},
+  {k:'stain_conc',l:'Stain concentration',t:'num',u:'% w/v',min:0,step:0.01,cond:s=>s.stain!=='Immunostain (ICC / focus-forming)'&&s.stain!=='None (unstained or live imaging)'},
+  {k:'stain_duration',l:'Staining duration',t:'num',us:['min','h'],min:0},
+  {k:'ab_primary',l:'Primary antibody',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)',ph:'Clone / catalogue no.'},
+  {k:'ab_primary_lot',l:'Primary antibody lot',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)'},
+  {k:'ab_primary_dil',l:'Primary dilution',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)',ph:'1:1000'},
+  {k:'ab_secondary',l:'Secondary antibody',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)'},
+  {k:'ab_secondary_lot',l:'Secondary antibody lot',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)'},
+  {k:'ab_substrate',l:'Substrate / detection',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)',ph:'TrueBlue, DAB, fluorophore…'}]},
+ {n:'Counting',plateBefore:1,f:[
+  {k:'counting_method',l:'Default counting method',t:'sel',o:V.method,h:'Fills in each well as you mark it. Change any well on the map.'},
+  {k:'counting_method_other',l:'Method (specify)',t:'text',cond:s=>s.counting_method==='Other'},
+  {k:'counted_by',l:'Default counted by',t:'text',ph:'Happy hippo'},
+  {k:'counting_software',l:'Software / instrument',t:'text',h:'Set N/A for manual counting.'},
+  {k:'count_range_min',l:'Countable range (low)',t:'num',req:1,hard:1,min:0,step:1,h:'Wells in this range set the reported titer.'},
+  {k:'count_range_max',l:'Countable range (high)',t:'num',req:1,hard:1,min:1,step:1}]},
+ {n:'Notes',f:[
+  {k:'notes',l:'Notes on this run',t:'ta',wide:1,ph:'Anything someone troubleshooting this run later would want to know.'},
+  {k:'went_wrong',l:'What went wrong, if anything',t:'ta',wide:1,ph:'Contamination, edge effects, toxicity, a timing slip. Anything that could explain an odd result.'},
+  {k:'next_time',l:'What would you change next time',t:'ta',wide:1,ph:'Seed a day earlier, fewer washes, a different overlay.'},
+  {k:'wish_had',l:'Equipment, consumables or reagents you wished you had',t:'ta',wide:1,ph:'A plate imager, more 24-well plates, fresh trypsin, a second water bath.'}]}
+];
+const FIELDS=S.flatMap(s=>s.f);
+
+const FMT={'6-well plate':[2,3],'12-well plate':[3,4],'24-well plate':[4,6],'48-well plate':[6,8],'96-well plate':[8,12],'Other (no plate map)':[1,1]};
+const DILS=[{v:'0',l:'Neat'},{v:'-1',l:'10⁻¹'},{v:'-2',l:'10⁻²'},{v:'-3',l:'10⁻³'},{v:'-4',l:'10⁻⁴'},{v:'-5',l:'10⁻⁵'},{v:'-6',l:'10⁻⁶'},{v:'-7',l:'10⁻⁷'},{v:'-8',l:'10⁻⁸'}];
+const DL=Object.fromEntries(DILS.map(d=>[d.v,d.l]));
+const STATES=[{v:'count',l:'Counted'},{v:'zero',l:'No plaques'},{v:'cnd',l:'Cannot determine'},{v:'control',l:'Control well'},{v:'unused',l:'Not used'}];
+const READ=['count','zero','cnd'];
+const CND=['Too numerous to count (TNTC)','Confluent lysis','Poor image quality','Debris / stain artefact','Well damaged or lost','Other'];
+const CTRL=['Cells only (no virus)','Virus only (no cells)','Mock infected','Positive control virus','Negative control (diluent)','Neutralization, no serum','Other'];
+
+const st={v:{},na:{},wells:{},imgs:{pre:null,post:null},sel:null,mode:'paint',brush:'-1'};
+FIELDS.forEach(f=>{st.v[f.k]=''; if(f.us)st.v[f.k+'_unit']=f.us[0];});
+st.v.count_range_min=10; st.v.count_range_max=100; st.v.vessel='24-well plate';
+st.v.image_pre_comment=''; st.v.image_post_comment='';
+st.v.assay_date=new Date().toLocaleDateString('en-CA');
+let records=[],pending=[],showErr=false;
+const PLATE=$('#plateBlock');
+
+const LS='plaque-draft-v3', OUT='plaque-outbox-v1', HIST='plaque-history-v1';
+function saveDraft(){
+ const full={v:st.v,na:st.na,wells:st.wells,imgs:st.imgs};
+ try{localStorage.setItem(LS,JSON.stringify(full));return}catch(e){}
+ try{localStorage.setItem(LS,JSON.stringify(Object.assign({},full,{imgs:{pre:null,post:null}})))}catch(e){}
+}
+const readLS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const writeLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+(function(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');
+ if(d&&d.v){Object.assign(st.v,d.v);Object.assign(st.na,d.na||{});st.wells=d.wells||{};st.imgs=d.imgs||{pre:null,post:null}}}catch(e){}})();
+
+/* ---------- fields ---------- */
+function fieldHTML(f){
+ const id='f_'+f.k, val=st.v[f.k], na=!!st.na[f.k];
+ let ctl='';
+ if(f.t==='sel'){
+  ctl=`<select id="${id}" data-k="${f.k}"><option value="">&mdash; select &mdash;</option>`+
+   f.o.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')+
+   (f.hard?'':`<option value="${NA}"${val===NA?' selected':''}>${NA}</option>`)+`</select>`;
+ }else if(f.t==='ta'){
+  ctl=`<textarea id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>`;
+ }else if(f.t==='num'){
+  const inp=`<input id="${id}" data-k="${f.k}" type="number" inputmode="decimal" value="${esc(val)}" placeholder="${esc(f.ph||'')}"${f.min!=null?` min="${f.min}"`:''}${f.step?` step="${f.step}"`:''}>`;
+  if(f.us)ctl=`<div class="units">${inp}<select data-k="${f.k}_unit" aria-label="Unit for ${esc(f.l)}">`+f.us.map(u=>`<option${u===st.v[f.k+'_unit']?' selected':''}>${esc(u)}</option>`).join('')+`</select></div>`;
+  else if(f.u)ctl=`<div class="units">${inp}<span style="align-self:center;font-size:13px;color:var(--dim);white-space:nowrap">${esc(f.u)}</span></div>`;
+  else ctl=inp;
+ }else ctl=`<input id="${id}" data-k="${f.k}" type="${f.t}" value="${esc(val)}" placeholder="${esc(f.ph||'')}">`;
+ return `<div class="f${f.wide?' wide':''}${na?' isna':''}" data-fk="${f.k}">
+  <div class="lab"><label for="${id}">${esc(f.l)}${f.req?' <b class="req">*</b>':''}</label>
+  ${f.hard?'':`<label class="na"><input type="checkbox" data-na="${f.k}"${na?' checked':''}> N/A</label>`}</div>
+  ${ctl}${f.h?`<p class="help">${esc(f.h)}</p>`:''}</div>`;
+}
+function renderForm(){
+ $('#form').innerHTML=S.map(s=>(s.plateBefore?`<div id="plateSlot"></div>`:'')+`<fieldset><legend>${esc(s.n)}</legend>`+
+  `<div class="fgrid">`+s.f.map(fieldHTML).join('')+`</div></fieldset>`).join('')+imagesHTML();
+ $('#plateSlot').appendChild(PLATE);
+ $$('#form [data-k]').forEach(el=>{
+  const h=()=>{st.v[el.dataset.k]=el.value;onChange(el.dataset.k)};
+  el.addEventListener('input',h); el.addEventListener('change',h);
+ });
+ $$('#form [data-na]').forEach(cb=>{
+  const k=cb.dataset.na, box=$(`.f[data-fk="${k}"]`);
+  if(cb.checked)$$('input,select,textarea',box).forEach(i=>{if(!i.dataset.na)i.disabled=true});
+  cb.addEventListener('change',()=>{
+   st.na[k]=cb.checked; box.classList.toggle('isna',cb.checked); box.classList.remove('bad');
+   $$('input,select,textarea',box).forEach(i=>{if(!i.dataset.na)i.disabled=cb.checked});
+   saveDraft(); updateStatus();
+  });
+ });
+ $('#imgPre').addEventListener('change',e=>pickImg(e,'pre'));
+ $('#imgPost').addEventListener('change',e=>pickImg(e,'post'));
+ updateCond(); renderImgs();
+}
+function imagesHTML(){
+ return `<fieldset><legend>Images</legend><div class="fgrid">
+ <div class="f"><div class="lab"><label for="imgPre">Pre-infection cell image</label></div>
+  <div class="drop" id="dropPre"><div id="prePrev"></div><span id="preTxt">Monolayer before infection or transfection.</span>
+  <input type="file" accept="image/*" id="imgPre"></div>
+  <textarea data-k="image_pre_comment" aria-label="Comment on the pre-infection image" placeholder="Comment on this image" style="min-height:70px;margin-top:8px">${esc(st.v.image_pre_comment||'')}</textarea></div>
+ <div class="f"><div class="lab"><label for="imgPost">Post-stain plate image</label></div>
+  <div class="drop" id="dropPost"><div id="postPrev"></div><span id="postTxt">Whole stained plate, all wells in frame.</span>
+  <input type="file" accept="image/*" id="imgPost"></div>
+  <textarea data-k="image_post_comment" aria-label="Comment on the post-stain image" placeholder="Comment on this image" style="min-height:70px;margin-top:8px">${esc(st.v.image_post_comment||'')}</textarea></div></div>
+ <p class="help" id="imgNote" style="margin-top:9px"></p></fieldset>`;
+}
+function onChange(k){
+ if(k==='vessel'){st.wells={};st.sel=null;renderPlate()}
+ if(k==='inoculum_volume'||k==='count_range_min'||k==='count_range_max')renderTiter();
+ if(k==='counting_method'||k==='counted_by')renderPlate();
+ updateCond(); saveDraft(); updateStatus();
+}
+function updateCond(){
+ FIELDS.forEach(f=>{const box=$(`.f[data-fk="${f.k}"]`); if(!box)return;
+  const show=!f.cond||f.cond(st.v); box.hidden=!show; if(!show)box.classList.remove('bad')});
+}
+
+/* ---------- images ---------- */
+function shrink(file){
+ return new Promise((res,rej)=>{
+  const fr=new FileReader();
+  fr.onerror=()=>rej(new Error('Could not read that file.'));
+  fr.onload=()=>{
+   const im=new Image();
+   im.onerror=()=>rej(new Error('Could not read that image.'));
+   im.onload=()=>{
+    const sc=Math.min(1,CONFIG.MAX_IMAGE_PX/Math.max(im.width,im.height));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(im.width*sc)); c.height=Math.max(1,Math.round(im.height*sc));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    try{res(c.toDataURL('image/jpeg',CONFIG.IMAGE_QUALITY))}catch(e){rej(new Error('Could not process that image.'))}
+   };
+   im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+ });
+}
+async function pickImg(e,slot){
+ const file=e.target.files&&e.target.files[0]; if(!file)return;
+ const txt=$(slot==='pre'?'#preTxt':'#postTxt');
+ if(!/^image\//.test(file.type)){txt.textContent='That is not an image file.';return}
+ txt.textContent='Preparing the image…';
+ try{
+  const dataUrl=await shrink(file);
+  st.imgs[slot]={name:file.name,dataUrl,kb:Math.round(dataUrl.length*0.75/1024)};
+  saveDraft(); renderImgs(); updateStatus();
+ }catch(err){txt.textContent=(err&&err.message)||'Could not read that image.'}
+}
+function renderImgs(){
+ [['pre','#prePrev','#preTxt','#dropPre'],['post','#postPrev','#postTxt','#dropPost']].forEach(([s,p,t,d])=>{
+  const im=st.imgs[s], prev=$(p), txt=$(t), box=$(d); if(!prev)return;
+  prev.innerHTML='';
+  if(im&&im.dataUrl){const el=document.createElement('img');el.src=im.dataUrl;el.alt='';prev.appendChild(el);
+   txt.textContent='Attached: '+im.name+' ('+im.kb+' KB)'; box.classList.add('has')}
+  else box.classList.remove('has');
+ });
+ const n=$('#imgNote');
+ if(n)n.textContent='Images are resized to '+CONFIG.MAX_IMAGE_PX+' px on the long edge and sent with the record.';
+}
+
+/* ---------- plate ---------- */
+function dims(){return FMT[st.v.vessel]||FMT['24-well plate']}
+function wellIds(){const[r,c]=dims(),out=[];for(let i=0;i<r;i++)for(let j=1;j<=c;j++)out.push(String.fromCharCode(65+i)+j);return out}
+function w(id){
+ const x=st.wells[id]||(st.wells[id]={state:'unused',dil:'',n:'',reason:'',ctrl:'',method:'',by:''});
+ if(READ.includes(x.state)){
+  if(!x.method&&st.v.counting_method)x.method=st.v.counting_method;
+  if(!x.by&&st.v.counted_by)x.by=st.v.counted_by;
+ }
+ return x;
+}
+function renderBrushes(){
+ const b=$('#brushes');
+ b.innerHTML=DILS.map(d=>`<button class="chip" data-b="${d.v}" aria-pressed="${st.brush===d.v}">${d.l}</button>`).join('')
+  +`<button class="chip" data-b="control" aria-pressed="${st.brush==='control'}">Control</button>`
+  +`<button class="chip" data-b="unused" aria-pressed="${st.brush==='unused'}">Not used</button>`;
+ $$('[data-b]',b).forEach(x=>x.addEventListener('click',()=>{st.brush=x.dataset.b;renderBrushes()}));
+ const show=st.mode==='paint';
+ b.hidden=!show; $('#brushLb').hidden=!show;
+}
+function wellHTML(id){
+ const x=w(id); let mid='·', cls=x.state;
+ if(x.state==='count'){mid=x.n===''?'–':esc(x.n); if(x.n==='')cls='pending'}
+ else if(x.state==='zero')mid='0';
+ else if(x.state==='cnd')mid='?';
+ else if(x.state==='control')mid='C';
+ const dil=(x.state==='count'||x.state==='zero')?(DL[x.dil]||'—'):'';
+ const need=showErr&&((x.state==='count'&&(x.n===''||x.dil===''))||(x.state==='zero'&&x.dil===''));
+ return `<button type="button" class="well s-${cls}${need?' need':''}" data-w="${id}" aria-pressed="${st.sel===id}" aria-label="Well ${id}">
+  <span class="wid">${id}</span><span class="wn">${mid}</span><span class="wd">${dil}</span></button>`;
+}
+function renderPlate(){
+ const[r,c]=dims(), g=$('#pgrid'), single=(c===1&&r===1);
+ const target=c<=3?112:c<=4?98:c<=6?82:c<=8?64:48;
+ g.style.gridTemplateColumns=single?'minmax(0,116px)':`18px repeat(${c},minmax(0,1fr))`;
+ g.style.maxWidth=single?'116px':(c*(target+5)+18)+'px';
+ const cells=[];
+ if(!single){cells.push('<span class="plab"></span>');for(let j=1;j<=c;j++)cells.push(`<span class="plab">${j}</span>`)}
+ for(let i=0;i<r;i++){
+  if(!single)cells.push(`<span class="plab">${String.fromCharCode(65+i)}</span>`);
+  for(let j=1;j<=c;j++)cells.push(wellHTML(String.fromCharCode(65+i)+j));
+ }
+ g.innerHTML=cells.join('');
+ $$('[data-w]',g).forEach(el=>el.addEventListener('click',()=>tapWell(el.dataset.w)));
+ renderTiter(); renderEditor();
+}
+function tapWell(id){
+ const x=w(id);
+ if(st.mode==='paint'){
+  if(st.brush==='control'){x.state='control';x.dil='';x.n='';x.ctrl=x.ctrl||CTRL[0]}
+  else if(st.brush==='unused'){x.state='unused';x.dil='';x.n=''}
+  else{x.dil=st.brush; if(!READ.includes(x.state))x.state='count'}
+  st.sel=id; saveDraft(); renderPlate(); updateStatus(); return;
+ }
+ st.sel=id; renderPlate();
+ const i=$('#eCount'); if(i){i.focus();i.select()}
+}
+function renderEditor(){
+ const e=$('#editor');
+ if(!st.sel){e.innerHTML='<p class="hint" style="margin:0">Tap a well to set its dilution, state, count, method and counter.</p>';return}
+ const id=st.sel,x=w(id),ids=wellIds(),isRead=READ.includes(x.state);
+ e.innerHTML=`<h4>Well ${esc(id)}</h4><div class="erow">
+  <div><label for="eState">State</label><select id="eState">${STATES.map(s=>`<option value="${s.v}"${x.state===s.v?' selected':''}>${esc(s.l)}</option>`).join('')}</select></div>
+  <div${(x.state==='count'||x.state==='zero')?'':' hidden'}><label for="eDil">Dilution</label><select id="eDil"><option value="">&mdash; select &mdash;</option>${DILS.map(d=>`<option value="${d.v}"${x.dil===d.v?' selected':''}>${d.l}</option>`).join('')}</select></div>
+  <div${x.state==='count'?'':' hidden'}><label for="eCount">Plaque count</label><input id="eCount" type="number" inputmode="numeric" min="0" step="1" value="${esc(x.n)}"></div>
+  <div${x.state==='cnd'?'':' hidden'}><label for="eReason">Reason</label><select id="eReason"><option value="">&mdash; select &mdash;</option>${CND.map(r=>`<option${x.reason===r?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+  <div${x.state==='control'?'':' hidden'}><label for="eCtrl">Control type</label><select id="eCtrl"><option value="">&mdash; select &mdash;</option>${CTRL.map(r=>`<option${x.ctrl===r?' selected':''}>${esc(r)}</option>`).join('')}</select></div>
+  <div${isRead?'':' hidden'}><label for="eMethod">Counting method</label><select id="eMethod"><option value="">&mdash; select &mdash;</option>${V.method.map(m=>`<option${x.method===m?' selected':''}>${esc(m)}</option>`).join('')}</select></div>
+  <div${isRead?'':' hidden'}><label for="eBy">Counted by</label><input id="eBy" type="text" value="${esc(x.by)}" placeholder="Happy hippo"></div>
+  </div>
+  ${isRead?`<p class="hint"><button type="button" class="chip" id="eApply">Apply to every read well</button></p>`:''}
+  <p class="hint">${x.state==='count'?'Enter saves and moves to the next well. ':''}Use <b>No plaques</b> for a true zero and <b>Cannot determine</b> when the well cannot be read.</p>`;
+ const sv=()=>{saveDraft();renderPlate();updateStatus()};
+ $('#eState').addEventListener('change',ev=>{x.state=ev.target.value;if(x.state==='unused'){x.dil='';x.n=''}sv()});
+ const bind=(sel,fn)=>{const el=$(sel); if(el)el.addEventListener('change',ev=>{fn(ev.target.value);sv()})};
+ bind('#eDil',v=>x.dil=v); bind('#eReason',v=>x.reason=v); bind('#eCtrl',v=>x.ctrl=v); bind('#eMethod',v=>x.method=v);
+ const by=$('#eBy'); if(by)by.addEventListener('input',ev=>{x.by=ev.target.value;saveDraft();updateStatus()});
+ const ap=$('#eApply'); if(ap)ap.addEventListener('click',()=>{
+  wellIds().forEach(o=>{const y=w(o); if(READ.includes(y.state)){y.method=x.method;y.by=x.by}});
+  sv(); $('#status').textContent='Counting method and counter applied to every read well.';
+ });
+ const c=$('#eCount');
+ if(c){
+  c.addEventListener('input',ev=>{x.n=ev.target.value;saveDraft();renderTiter();updateStatus();
+   const btn=$(`[data-w="${id}"]`);
+   if(btn){$('.wn',btn).textContent=x.n===''?'–':x.n;
+    btn.classList.toggle('s-pending',x.n==='');btn.classList.toggle('s-count',x.n!=='');
+    btn.classList.toggle('need',showErr&&(x.n===''||x.dil===''))}});
+  c.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();
+   const nx=ids[ids.indexOf(id)+1];
+   if(nx){st.sel=nx;renderPlate();const n2=$('#eCount');if(n2){n2.focus();n2.select()}}}});
+ }
+}
+
+/* ---------- titer ---------- */
+function titerCalc(){
+ const vol=parseFloat(st.v.inoculum_volume);
+ const lo=parseFloat(st.v.count_range_min),hi=parseFloat(st.v.count_range_max);
+ const out={ok:false,vol,byDil:[],value:null,used:[],cv:null,inRange:false,nWells:0};
+ if(!(vol>0))return out;
+ const mL=vol/1000, groups={};
+ wellIds().forEach(id=>{const x=w(id);
+  if(x.dil===''||!(x.state==='count'||x.state==='zero'))return;
+  const n=x.state==='zero'?0:parseFloat(x.n);
+  if(!isFinite(n))return;
+  (groups[x.dil]=groups[x.dil]||[]).push({id,n});
+ });
+ Object.keys(groups).sort((a,b)=>parseFloat(b)-parseFloat(a)).forEach(k=>{
+  const g=groups[k],mean=g.reduce((a,o)=>a+o.n,0)/g.length,f=Math.pow(10,parseFloat(k));
+  out.byDil.push({dil:k,wells:g,reps:g.length,mean,titer:mean/(f*mL),
+   inRange:isFinite(lo)&&isFinite(hi)&&mean>=lo&&mean<=hi});
+ });
+ let pick=out.byDil.filter(d=>d.inRange);
+ if(pick.length)out.inRange=true; else pick=out.byDil.filter(d=>d.mean>0);
+ if(!pick.length)return out;
+ const per=[];
+ pick.forEach(d=>{const f=Math.pow(10,parseFloat(d.dil));d.used=true;d.wells.forEach(o=>per.push(o.n/(f*mL)))});
+ const m=per.reduce((a,b)=>a+b,0)/per.length;
+ const sd=per.length>1?Math.sqrt(per.reduce((a,b)=>a+(b-m)**2,0)/(per.length-1)):0;
+ out.ok=true; out.value=m; out.cv=m>0?100*sd/m:0; out.nWells=per.length;
+ out.used=pick.map(d=>DL[d.dil]||d.dil);
+ return out;
+}
+function fmtSci(x){
+ if(!isFinite(x)||x<=0)return '0';
+ const e=Math.floor(Math.log10(x)),m=x/Math.pow(10,e),sup='⁰¹²³⁴⁵⁶⁷⁸⁹';
+ return m.toFixed(2)+' × 10'+String(e).split('').map(ch=>ch==='-'?'⁻':sup[+ch]).join('');
+}
+function renderTiter(){
+ const t=titerCalc(), el=$('#titer'), why=$('#titerWhy'), tab=$('#dilTable'), bar=$('#barTiter');
+ if(!t.ok){
+  el.textContent='—'; bar.hidden=true;
+  why.textContent=!(t.vol>0)?'Enter the inoculum volume above, then dilutions and counts on the map.':'Set a dilution on each counted well, then enter its count.';
+ }else{
+  el.textContent=fmtSci(t.value)+' PFU/mL';
+  bar.hidden=false; bar.innerHTML='<span>Titer</span>'+esc(fmtSci(t.value))+' PFU/mL';
+  why.innerHTML=`Mean of <b>${t.nWells}</b> well${t.nWells===1?'':'s'} at <b>${esc(t.used.join(', '))}</b>, CV <b>${t.cv.toFixed(0)}%</b>, inoculum <b>${esc(st.v.inoculum_volume)} µL</b>.`+
+   (t.inRange?'':' <b>No dilution fell inside the countable range</b>, so treat this as an estimate.');
+ }
+ tab.innerHTML=t.byDil.length?`<thead><tr><th>Dilution</th><th>Reps</th><th>Mean count</th><th>PFU/mL</th><th>Used</th></tr></thead><tbody>`+
+  t.byDil.map(d=>`<tr><td class="mono">${DL[d.dil]||esc(d.dil)}</td><td class="mono">${d.reps}</td><td class="mono">${d.mean.toFixed(1)}</td><td class="mono">${fmtSci(d.titer)}</td><td>${d.used?'yes':'—'}</td></tr>`).join('')+`</tbody>`:'';
+}
+
+/* ---------- validation ---------- */
+function problems(){
+ const p=[];
+ FIELDS.forEach(f=>{
+  if(!f.req||(f.cond&&!f.cond(st.v)))return;
+  const v=st.v[f.k];
+  if(f.hard){if(v===''||v==null||v===NA)p.push({k:f.k,m:f.l})}
+  else if(!st.na[f.k]&&(v===''||v==null))p.push({k:f.k,m:f.l});
+ });
+ let any=false;
+ wellIds().forEach(id=>{const x=w(id);
+  if(x.state!=='unused')any=true;
+  if(x.state==='count'&&x.n==='')p.push({k:'w',m:`Well ${id}: needs a plaque count`});
+  if((x.state==='count'||x.state==='zero')&&x.dil==='')p.push({k:'w',m:`Well ${id}: needs a dilution`});
+ });
+ if(!any)p.push({k:'w',m:'No wells filled in on the plate map'});
+ return p;
+}
+function updateStatusText(){
+ const p=problems();
+ return p.length?('Next plate: '+p.length+' still to answer.'):'Next plate: ready.';
+}
+function updateStatus(){
+ const p=problems(), s=$('#status');
+ if(!p.length)s.textContent='Record complete. Ready to submit.';
+ else s.innerHTML=`<b>${p.length}</b> still to answer. First: ${esc(p[0].m)}`;
+}
+function markBad(p){
+ $$('.f.bad').forEach(x=>x.classList.remove('bad'));
+ p.forEach(x=>{const box=$(`.f[data-fk="${x.k}"]`); if(box)box.classList.add('bad')});
+ const first=p[0]; if(!first)return;
+ const t=$(`.f[data-fk="${first.k}"]`)||document.getElementById(first.k)||PLATE;
+ (t.closest&&t.closest('fieldset')||t).scrollIntoView({block:'center',behavior:'smooth'});
+}
+
+/* ---------- record ---------- */
+function valFor(f){
+ if(f.cond&&!f.cond(st.v))return '';
+ if(st.na[f.k])return NA;
+ return st.v[f.k]===''?'':st.v[f.k];
+}
+function buildRecord(){
+ const t=titerCalc(), fields={};
+ FIELDS.forEach(f=>{fields[f.k]=valFor(f);
+  if(f.us)fields[f.k+'_unit']=((f.cond&&!f.cond(st.v))||st.na[f.k])?'':st.v[f.k+'_unit']});
+ const wells=wellIds().map(id=>{const x=w(id);
+  const read=x.state==='count'||x.state==='zero';
+  const dil=read?x.dil:'';
+  const n=x.state==='zero'?0:(x.state==='count'?parseFloat(x.n):'');
+  const f=dil===''?null:Math.pow(10,parseFloat(dil));
+  const tt=(f&&t.vol>0&&n!==''&&isFinite(n))?n/(f*(t.vol/1000)):'';
+  return {well:id,state:x.state,
+   dilution_label:dil===''?'':(DL[dil]||dil),dilution_log10:dil===''?'':parseFloat(dil),
+   count:(n===''||!isFinite(n))?'':n,
+   cnd_reason:x.state==='cnd'?x.reason:'',control_type:x.state==='control'?x.ctrl:'',
+   counting_method:READ.includes(x.state)?x.method:'',counted_by:READ.includes(x.state)?x.by:'',
+   well_titer_pfu_ml:tt===''?'':Math.round(tt)};
+ });
+ const ms=[...new Set(wells.map(x=>x.counting_method).filter(Boolean))];
+ const bs=[...new Set(wells.map(x=>x.counted_by).filter(Boolean))];
+ return {schema:2,submitted_at:new Date().toISOString(),submitted_by:'',
+  plate_rows:dims()[0],plate_cols:dims()[1],fields,wells,
+  counting_methods_used:ms.join('; '),counters:bs.join('; '),
+  titer_pfu_ml:t.ok?Math.round(t.value):'',titer_dilutions_used:t.ok?t.used.join(' + '):'',
+  titer_wells_used:t.ok?t.nWells:'',titer_cv_pct:t.ok?Math.round(t.cv):'',
+  titer_in_countable_range:t.ok?(t.inRange?'yes':'no'):'',
+  image_pre_file:st.imgs.pre?st.imgs.pre.name:'',image_pre_comment:st.v.image_pre_comment||'',
+  image_post_file:st.imgs.post?st.imgs.post.name:'',image_post_comment:st.v.image_post_comment||''};
+}
+
+/* ---------- CSV ---------- */
+const WCOLS=['dilution','state','count','titer_pfu_ml','cnd_reason','control_type','counting_method','counted_by'];
+const COLS=(()=>{const c=['record_id','submitted_at','titer_pfu_ml','titer_dilutions_used','titer_wells_used','titer_cv_pct','titer_in_countable_range','counting_methods_used','counters'];
+ FIELDS.forEach(f=>{c.push(f.k); if(f.us)c.push(f.k+'_unit')});
+ c.push('plate_rows','plate_cols','image_pre_file','image_pre_comment','image_post_file','image_post_comment'); return c})();
+const q=v=>{const s=v==null?'':String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const wellOrder=rows=>{const o=[];rows.forEach(r=>r.wells.forEach(x=>{if(!o.includes(x.well))o.push(x.well)}));
+ return o.sort((a,b)=>a.charCodeAt(0)-b.charCodeAt(0)||parseInt(a.slice(1),10)-parseInt(b.slice(1),10))};
+const assayHead=order=>[...COLS,...order.flatMap(id=>WCOLS.map(c=>id+'_'+c))];
+function assayRow(r,order){
+ const m=Object.fromEntries(r.wells.map(x=>[x.well,x]));
+ const base=COLS.map(c=>(c in r)?r[c]:((r.fields&&c in r.fields)?r.fields[c]:''));
+ const ws=order.flatMap(id=>{const x=m[id];
+  return x?[x.dilution_label,x.state,x.count,x.well_titer_pfu_ml,x.cnd_reason,x.control_type,x.counting_method,x.counted_by]:WCOLS.map(()=>'')});
+ return [...base,...ws];
+}
+function assayCSV(rows){
+ const order=wellOrder(rows);
+ return [assayHead(order).map(q).join(','),...rows.map(r=>assayRow(r,order).map(q).join(','))].join('\n');
+}
+const WELLHEAD=['record_id','plate_name','assay_date','sample_id','well','state','dilution_label','dilution_log10','count','cnd_reason','control_type','counting_method','counted_by','well_titer_pfu_ml'];
+const wellRow=(r,x)=>[r.record_id,r.fields.plate_name,r.fields.assay_date,r.fields.sample_id,
+ x.well,x.state,x.dilution_label,x.dilution_log10,x.count,x.cnd_reason,x.control_type,x.counting_method,x.counted_by,x.well_titer_pfu_ml];
+function wellsCSV(rows){
+ return [WELLHEAD.join(','),...rows.flatMap(r=>r.wells.map(x=>wellRow(r,x).map(q).join(',')))].join('\n');
+}
+function offer(name,text){
+ try{
+  const a=document.createElement('a'), url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+  a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  $('#status').textContent='Downloaded '+name+'.';
+ }catch(e){$('#status').textContent='Could not download the file in this browser.'}
+}
+
+/* ---------- submit ---------- */
+function payloadFor(rec){
+ const order=wellOrder([rec]);
+ return {record_id:rec.record_id,
+  assay:{columns:assayHead(order),values:assayRow(rec,order)},
+  wells:{columns:WELLHEAD,rows:rec.wells.map(x=>wellRow(rec,x))},
+  images:{pre:rec._imgPre||null,post:rec._imgPost||null}};
+}
+async function postOnce(body){
+ let r;
+ try{
+  r=await fetch(CONFIG.ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+ }catch(e){throw new Error('could not reach the server, so check the connection')}
+ const t=await r.text(); let j;
+ try{j=JSON.parse(t)}catch(e){throw new Error('the server did not confirm the record')}
+ if(!j.ok)throw new Error(j.error||'the server refused the record');
+ return j;
+}
+/* The first request from a freshly opened page is often dropped on the way
+   through Google's redirect, so try again quietly before admitting defeat. */
+const WAITS=[0,1500,4000,9000];
+async function send(rec){
+ if(!CONFIG.ENDPOINT)throw new Error('this page has no submission address set');
+ const body=JSON.stringify(payloadFor(rec));
+ let last;
+ for(let i=0;i<WAITS.length;i++){
+  if(WAITS[i])await new Promise(r=>setTimeout(r,WAITS[i]));
+  try{return await postOnce(body)}
+  catch(e){
+   last=e;
+   if(/refused the record/.test(e.message))throw e;
+   if(i<WAITS.length-1)$('#status').textContent='Sending\u2026 (attempt '+(i+2)+')';
+  }
+ }
+ throw last;
+}
+function addHistory(rec){
+ const slim=Object.assign({},rec); delete slim._imgPre; delete slim._imgPost;
+ records=[slim,...readLS(HIST,[])].slice(0,50); writeLS(HIST,records);
+}
+function renderPending(){
+ const b=$('#retry'); if(!b)return;
+ b.hidden=!pending.length; b.textContent='Retry '+pending.length+' unsent';
+}
+async function flush(){
+ if(!pending.length){renderPending();return}
+ const b=$('#retry'); if(b)b.disabled=true;
+ let sent=0, failed=null;
+ while(pending.length){
+  try{await send(pending[0]); addHistory(pending.shift()); writeLS(OUT,pending); sent++}
+  catch(e){failed=e;break}
+ }
+ if(b)b.disabled=false;
+ renderPending(); renderRecs();
+ if(sent&&!failed)$('#status').textContent=sent+' record'+(sent===1?'':'s')+' saved to the spreadsheet. '+updateStatusText();
+ if(failed)$('#status').innerHTML='<b>Not sent:</b> '+esc(failed.message)+'. '+pending.length+' record'+(pending.length===1?' is':'s are')+' kept on this device. Press Retry unsent.';
+}
+async function submit(){
+ const p=problems();
+ if(p.length){showErr=true;renderPlate();markBad(p);$('#status').innerHTML=`<b>${p.length}</b> to fix before submitting. First: ${esc(p[0].m)}`;return}
+ showErr=false;
+ const rec=buildRecord();
+ rec.record_id=((rec.fields.plate_name||rec.fields.operator||'plate')+'-'+(rec.fields.attempt_number||'')).replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-|-$/g,'').slice(0,44)+'-'+Date.now().toString(36);
+ rec._imgPre=st.imgs.pre?{name:st.imgs.pre.name,dataUrl:st.imgs.pre.dataUrl}:null;
+ rec._imgPost=st.imgs.post?{name:st.imgs.post.name,dataUrl:st.imgs.post.dataUrl}:null;
+ pending.push(rec); writeLS(OUT,pending); renderPending();
+ st.wells={}; st.imgs={pre:null,post:null}; st.sel=null;
+ ['plate_name','attempt_number','sample_id','passage_history','notes','went_wrong','next_time','wish_had','image_pre_comment','image_post_comment'].forEach(k=>st.v[k]='');
+ saveDraft(); renderForm(); renderPlate();
+ $('#status').textContent='Sending…';
+ /* Hand the send to a fresh task rather than running it inside this click:
+    sending from inside the handler, straight after the re-render, fails
+    against the Apps Script endpoint while the same call from an idle page
+    succeeds. */
+ setTimeout(flush,300);
+}
+
+/* ---------- records ---------- */
+function renderRecs(){
+ const t=$('#recsT'), sub=$('#recsSub');
+ if(!records.length){t.innerHTML='';sub.textContent='Nothing submitted from this device yet.';return}
+ sub.textContent=records.length+' record'+(records.length===1?'':'s')+' submitted from this device. assays.csv gives one row per assay, wells.csv one row per well.';
+ const rows=records.slice().sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at)));
+ t.innerHTML=`<thead><tr><th>Plate</th><th>Attempt</th><th>Date</th><th>Sample</th><th>Cells</th><th>Titer (PFU/mL)</th><th>CV</th><th>Issues noted</th><th>Submitted by</th></tr></thead><tbody>`+
+  rows.map(r=>{const f=r.fields||{};
+   const wrong=String(f.went_wrong||'').trim(), issue=wrong&&wrong!==NA;
+   return `<tr><td class="mono">${esc(f.plate_name)||'—'}</td><td class="n">${esc(f.attempt_number)}</td><td class="mono">${esc(f.assay_date)}</td><td>${esc(f.sample_id)}</td>
+   <td>${esc(f.cell_line==='Other'?f.cell_line_other:f.cell_line)}</td>
+   <td class="n">${r.titer_pfu_ml?esc(fmtSci(r.titer_pfu_ml)):'—'}${r.titer_in_countable_range==='no'?' *':''}</td>
+   <td class="n">${r.titer_cv_pct===''||r.titer_cv_pct==null?'—':esc(r.titer_cv_pct)+'%'}</td>
+   <td>${issue?`<span class="flag">issue</span>${esc(wrong.slice(0,70))}${wrong.length>70?'\u2026':''}`:'<span style="color:var(--dim)">none noted</span>'}</td>
+   <td>${esc(f.operator||'')}</td></tr>`}).join('')+`</tbody>`;
+}
+
+/* ---------- wiring ---------- */
+const setMode=m=>{st.mode=m;$('#mPaint').setAttribute('aria-pressed',String(m==='paint'));$('#mCount').setAttribute('aria-pressed',String(m==='count'));renderBrushes()};
+$('#mPaint').addEventListener('click',()=>setMode('paint'));
+$('#mCount').addEventListener('click',()=>setMode('count'));
+$('#clearPlate').addEventListener('click',()=>{st.wells={};st.sel=null;saveDraft();renderPlate();updateStatus()});
+$('#fillRows').addEventListener('click',()=>{
+ const[r,c]=dims();
+ for(let i=0;i<r;i++){const d=DILS[Math.min(i+1,DILS.length-1)].v;
+  for(let j=1;j<=c;j++){const x=w(String.fromCharCode(65+i)+j);x.dil=d;if(x.state==='unused')x.state='count'}}
+ saveDraft();renderPlate();updateStatus();
+ $('#status').textContent='Series painted down the rows. Adjust any well that differs.';
+});
+$('#copyRow').addEventListener('click',()=>{const rec=buildRecord();rec.record_id='(draft)';offer('plaque-draft.csv',assayCSV([rec]))});
+$('#submit').addEventListener('click',submit);
+$('#expAssay').addEventListener('click',()=>{records.length?offer('assays.csv',assayCSV(records)):($('#status').textContent='Nothing to export yet.')});
+$('#expWells').addEventListener('click',()=>{records.length?offer('wells.csv',wellsCSV(records)):($('#status').textContent='Nothing to export yet.')});
+
+renderForm(); renderBrushes(); renderPlate(); updateStatus();
+
+/* ---------- capabilities ---------- */
+const note=(msg,warn)=>{const n=$('#access');n.hidden=false;n.className='note'+(warn?' warn':'');n.innerHTML=msg};
+pending=readLS(OUT,[]); records=readLS(HIST,[]);
+renderPending(); renderRecs(); updateStatus();
+$('#retry').addEventListener('click',flush);
+window.addEventListener('online',()=>{if(pending.length&&CONFIG.ENDPOINT)flush()});
+$('#who').textContent=CONFIG.ENDPOINT?'Submissions go to the study spreadsheet':'No submission address set';
+if(!CONFIG.ENDPOINT)note('This copy of the page has no submission address set, so <b>Submit</b> only keeps records on this device. Whoever set it up needs to paste the Apps Script URL into CONFIG.ENDPOINT near the top of the page source.',true);
+else if(pending.length){
+ note(pending.length+' record'+(pending.length===1?'':'s')+' from an earlier session did not reach the spreadsheet. Sending now.',true);
+ flush();
+}
+}
+</script>
+</body>
+</html>

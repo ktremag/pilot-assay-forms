@@ -240,8 +240,7 @@ const S=[
   {k:'attempt_number',l:'Attempt number',t:'num',req:1,hard:1,min:1,step:1,ph:'1',h:'Which attempt at this plate is this?'},
   {k:'assay_date',l:'Date run',t:'date',req:1,hard:1},
   {k:'plate_name',l:'Plate name',t:'text',ph:'Anything that helps you find it again'},
-  {k:'sample_id',l:'Sample / virus ID',t:'text',ph:'Stock or sample identifier'},
-  {k:'passage_history',l:'Passage history',t:'text',ph:'e.g. Vero p3 → p4',h:'Cell line and passage number of the stock.'}]},
+  {k:'sample_id',l:'Sample / virus ID',t:'text',ph:'Stock or sample identifier'}]},
  {n:'Cell seeding',f:[
   {k:'cell_line',l:'Cell line',t:'sel',o:V.cells,req:1,hard:1},
   {k:'cell_line_other',l:'Cell line (specify)',t:'text',cond:s=>s.cell_line==='Other'},
@@ -297,7 +296,10 @@ const S=[
   {k:'ab_secondary',l:'Secondary antibody',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)'},
   {k:'ab_secondary_lot',l:'Secondary antibody lot',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)'},
   {k:'ab_substrate',l:'Substrate / detection',t:'text',cond:s=>s.stain==='Immunostain (ICC / focus-forming)',ph:'TrueBlue, DAB, fluorophore…'}]},
- {n:'Counting',plateBefore:1,f:[
+ {n:'Readout',f:[
+  {k:'could_count',l:'Were you able to count the plaques on this plate?',t:'sel',o:['Yes','No'],req:1,hard:1,wide:1,
+   h:'Answer No if the plate could not be read at all. The plate map and counting questions are then skipped.'}]},
+ {n:'Counting',plateBefore:1,cond:s=>s.could_count==='Yes',f:[
   {k:'counting_method',l:'Default counting method',t:'sel',o:V.method,h:'Fills in each well as you mark it. Change any well on the map.'},
   {k:'counting_method_other',l:'Method (specify)',t:'text',cond:s=>s.counting_method==='Other'},
   {k:'counted_by',l:'Default counted by',t:'text',ph:'Happy hippo'},
@@ -311,6 +313,9 @@ const S=[
   {k:'wish_had',l:'Equipment, consumables or reagents you wished you had',t:'ta',wide:1,ph:'A plate imager, more 24-well plates, fresh trypsin, a second water bath.'}]}
 ];
 const FIELDS=S.flatMap(s=>s.f);
+const SEC={}; S.forEach(sec=>sec.f.forEach(f=>{SEC[f.k]=sec}));
+const secHidden=f=>{const sec=SEC[f.k]; return !!(sec&&sec.cond&&!sec.cond(st.v))};
+const counting=()=>st.v.could_count==='Yes';
 
 const FMT={'6-well plate':[2,3],'12-well plate':[3,4],'24-well plate':[4,6],'48-well plate':[6,8],'96-well plate':[8,12],'Other (no plate map)':[1,1]};
 const DILS=[{v:'0',l:'Neat'},{v:'-1',l:'10⁻¹'},{v:'-2',l:'10⁻²'},{v:'-3',l:'10⁻³'},{v:'-4',l:'10⁻⁴'},{v:'-5',l:'10⁻⁵'},{v:'-6',l:'10⁻⁶'},{v:'-7',l:'10⁻⁷'},{v:'-8',l:'10⁻⁸'}];
@@ -361,7 +366,7 @@ function fieldHTML(f){
   ${ctl}${f.h?`<p class="help">${esc(f.h)}</p>`:''}</div>`;
 }
 function renderForm(){
- $('#form').innerHTML=S.map(s=>(s.plateBefore?`<div id="plateSlot"></div>`:'')+`<fieldset><legend>${esc(s.n)}</legend>`+
+ $('#form').innerHTML=S.map((s,i)=>(s.plateBefore?`<div id="plateSlot"></div>`:'')+`<fieldset data-sec="${i}"><legend>${esc(s.n)}</legend>`+
   `<div class="fgrid">`+s.f.map(fieldHTML).join('')+`</div></fieldset>`).join('')+imagesHTML();
  $('#plateSlot').appendChild(PLATE);
  $$('#form [data-k]').forEach(el=>{
@@ -400,8 +405,11 @@ function onChange(k){
  updateCond(); saveDraft(); updateStatus();
 }
 function updateCond(){
+ S.forEach((sec,i)=>{const fs=$(`fieldset[data-sec="${i}"]`); if(fs)fs.hidden=!!(sec.cond&&!sec.cond(st.v))});
  FIELDS.forEach(f=>{const box=$(`.f[data-fk="${f.k}"]`); if(!box)return;
-  const show=!f.cond||f.cond(st.v); box.hidden=!show; if(!show)box.classList.remove('bad')});
+  const show=(!f.cond||f.cond(st.v))&&!secHidden(f); box.hidden=!show; if(!show)box.classList.remove('bad')});
+ /* No counts means no plate map: nothing to tap, nothing to total. */
+ PLATE.hidden=!counting();
 }
 
 /* ---------- images ---------- */
@@ -594,18 +602,20 @@ function renderTiter(){
 function problems(){
  const p=[];
  FIELDS.forEach(f=>{
-  if(!f.req||(f.cond&&!f.cond(st.v)))return;
+  if(!f.req||secHidden(f)||(f.cond&&!f.cond(st.v)))return;
   const v=st.v[f.k];
   if(f.hard){if(v===''||v==null||v===NA)p.push({k:f.k,m:f.l})}
   else if(!st.na[f.k]&&(v===''||v==null))p.push({k:f.k,m:f.l});
  });
- let any=false;
- wellIds().forEach(id=>{const x=w(id);
-  if(x.state!=='unused')any=true;
-  if(x.state==='count'&&x.n==='')p.push({k:'w',m:`Well ${id}: needs a plaque count`});
-  if((x.state==='count'||x.state==='zero')&&x.dil==='')p.push({k:'w',m:`Well ${id}: needs a dilution`});
- });
- if(!any)p.push({k:'w',m:'No wells filled in on the plate map'});
+ if(counting()){
+  let any=false;
+  wellIds().forEach(id=>{const x=w(id);
+   if(x.state!=='unused')any=true;
+   if(x.state==='count'&&x.n==='')p.push({k:'w',m:`Well ${id}: needs a plaque count`});
+   if((x.state==='count'||x.state==='zero')&&x.dil==='')p.push({k:'w',m:`Well ${id}: needs a dilution`});
+  });
+  if(!any)p.push({k:'w',m:'No wells filled in on the plate map'});
+ }
  return p;
 }
 function updateStatusText(){
@@ -627,7 +637,7 @@ function markBad(p){
 
 /* ---------- record ---------- */
 function valFor(f){
- if(f.cond&&!f.cond(st.v))return '';
+ if(secHidden(f)||(f.cond&&!f.cond(st.v)))return '';
  if(st.na[f.k])return NA;
  return st.v[f.k]===''?'':st.v[f.k];
 }
@@ -762,7 +772,7 @@ async function submit(){
  rec._imgPost=st.imgs.post?{name:st.imgs.post.name,dataUrl:st.imgs.post.dataUrl}:null;
  pending.push(rec); writeLS(OUT,pending); renderPending();
  st.wells={}; st.imgs={pre:null,post:null}; st.sel=null;
- ['plate_name','attempt_number','sample_id','passage_history','notes','went_wrong','next_time','wish_had','image_pre_comment','image_post_comment'].forEach(k=>st.v[k]='');
+ ['plate_name','attempt_number','sample_id','notes','went_wrong','next_time','wish_had','image_pre_comment','image_post_comment'].forEach(k=>st.v[k]='');
  saveDraft(); renderForm(); renderPlate();
  $('#status').textContent='Sending…';
  /* Hand the send to a fresh task rather than running it inside this click:

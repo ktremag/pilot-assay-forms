@@ -26,10 +26,10 @@ spreadsheet and saves any images to a per-form Drive folder, putting their
 links in the row. The two forms share one endpoint; each record carries a
 `form_type` that routes it.
 
-- Plaque: `Assays` — one row per plate, every field plus eight columns per
-  well; `Wells` — the same per-well data in long form, one row per well;
+- Plaque: `Plaque Assays` — one row per plate, every field plus eight columns per
+  well; `Plaque Assay Wells` — the same per-well data in long form, one row per well;
   images in "Plaque assay images".
-- Transfection: `Transfections` — one row per rescue attempt; images in
+- Transfection: `PR8 Transfections` — one row per rescue attempt; images in
   "Transfection images".
 
 ## Changing a form

@@ -208,7 +208,8 @@ const S=[
  {n:'Harvest',f:[
   {k:'harvest_timepoints',l:'Harvest timepoints',t:'multi',o:['24 h','48 h','72 h','Other'],wide:1,
    h:'Select every timepoint harvested for this record.'},
-  {k:'harvest_timepoints_other',l:'Other timepoints (specify)',t:'text',cond:s=>(s.harvest_timepoints||'').includes('Other'),wide:1},
+  {k:'harvest_timepoints_other',l:'Other timepoint',t:'num',u:'h',min:0,step:1,cond:s=>(s.harvest_timepoints||'').includes('Other'),
+   h:'Hours post-transfection. If there was more than one, put the rest in the notes.'},
   {k:'mcherry_signal',l:'mCherry signal observed',t:'sel',o:V.mcherry,cond:s=>s.mcherry_used==='Yes',
    h:'The transfection-efficiency proxy, read on the microscope before harvest.'},
   {k:'mcherry_pct',l:'Estimated mCherry-positive cells',t:'num',u:'%',min:0,max:100,step:1,cond:s=>s.mcherry_used==='Yes'&&!!s.mcherry_signal&&s.mcherry_signal!=='None'&&s.mcherry_signal!=='Not assessed'},
@@ -315,7 +316,7 @@ function renderForm(){
    if(at<0)vals.push(o); else vals.splice(at,1);
    st.v[k]=vals.join('; ');
    b.setAttribute('aria-pressed',String(at<0));
-   saveDraft(); updateStatus();
+   saveDraft(); updateCond(); updateStatus();
   });
  });
  $$('#form [data-na]').forEach(cb=>{

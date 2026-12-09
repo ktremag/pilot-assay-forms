@@ -108,6 +108,13 @@ display:grid;place-content:center;gap:1px;cursor:pointer;padding:2px;min-width:0
 .erow{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
 .erow label{display:block;font-size:12px;color:var(--dim);margin-bottom:3px}
 .hint{font-size:12.5px;color:var(--dim);margin:9px 0 0}
+.conds{border:1px solid var(--rule);padding:12px;margin-bottom:13px}
+.conds label{display:block;font-size:13px;font-weight:700}
+.conds input{max-width:230px}
+#condList{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.cond{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);padding:3px 5px 3px 9px;font-size:13px}
+.cond button{border:0;background:none;color:var(--dim);font-size:15px;line-height:1;cursor:pointer;padding:0 2px}
+.cond button:hover{color:var(--ink)}
 .paste{margin-top:13px;border:1px solid var(--line);padding:12px}
 .paste textarea{min-height:110px;font-family:"Courier New",Courier,monospace;font-size:12px}
 .paste .msg{font-size:12.5px;color:var(--dim);margin:8px 0 0}
@@ -117,6 +124,15 @@ display:grid;place-content:center;gap:1px;cursor:pointer;padding:2px;min-width:0
 <div class="plate" id="plateBlock">
   <h3>Plate map &amp; readings</h3>
   <p class="cap">Assign each well its transfection condition, then enter the luminescence reading per well.</p>
+  <div class="conds" id="condBlock">
+    <label for="condNew">Conditions on this plate</label>
+    <p class="hint" style="margin:4px 0 8px">Name each one the way you would in your own notes. They become the brushes for the map below.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+      <input id="condNew" type="text" maxlength="24" placeholder="Name a condition">
+      <button type="button" class="chip" id="condAdd">Add</button>
+    </div>
+    <div id="condList"></div>
+  </div>
   <div class="ptools">
     <div class="seg" role="group" aria-label="Plate mode">
       <button id="mAssign" aria-pressed="true">Assign conditions</button>
@@ -209,7 +225,6 @@ const V={
  wash:['None','PBS','DPBS','HBSS','Other'],
  complex:['Opti-MEM','Serum-free DMEM','Other'],
  mcherry:['None','Weak','Moderate','Strong','Not assessed'],
- reader:['Synergy H1','Synergy Neo','Synergy HTX','Other']
 };
 
 /* field schema — this order is the CSV column order */
@@ -268,8 +283,6 @@ const S=[
   {k:'bg_lot',l:'Bright-Glo lot',t:'text'},
   {k:'reagent_ratio',l:'Reagent : media ratio',t:'text',ph:'1:1'},
   {k:'lysis_wait',l:'Wait after reagent addition',t:'num',u:'min',min:0,ph:'2'},
-  {k:'reader',l:'Reader instrument',t:'sel',o:V.reader},
-  {k:'reader_other',l:'Reader (specify)',t:'text',cond:s=>s.reader==='Other'},
   {k:'reader_gain',l:'Gain',t:'num',step:1},
   {k:'integration',l:'Integration time',t:'text',ph:'e.g. 1 s'}]},
  {n:'Notes',f:[
@@ -286,10 +299,8 @@ const IMGS=[['pre','Pre-transfection cell image','A photo of the monolayer befor
             ['mch','mCherry signal image','Fluorescence image of the mCherry control, if taken.'],
             ['preh','Pre-readout plate image','The plate just before the Bright-Glo read, or after any wash.']];
 
-/* conditions on the plate map, in auto-fill order */
-const CONDS=['WT','V1','V2','V3','V4','NoLuc','NoPB1','FF+','mCherry','Cells'];
 
-const st={v:{},na:{},imgs:{},files:{raw:null},wells:{},sel:null,mode:'assign',brush:'WT'};
+const st={v:{},na:{},imgs:{},files:{raw:null},wells:{},conds:[],sel:null,mode:'assign',brush:''};
 FIELDS.forEach(f=>{st.v[f.k]=''; if(f.us)st.v[f.k+'_unit']=f.us[0];});
 IMGS.forEach(([s])=>st.imgs[s]=null);
 st.v.transfection_date=new Date().toLocaleDateString('en-CA');
@@ -300,14 +311,14 @@ let records=[],pending=[],showErr=false;
 
 const LS='minigenome-draft-v1', OUT='minigenome-outbox-v1', HIST='minigenome-history-v1';
 function saveDraft(){
- const full={v:st.v,na:st.na,imgs:st.imgs,wells:st.wells,files:st.files};
+ const full={v:st.v,na:st.na,imgs:st.imgs,wells:st.wells,conds:st.conds,files:st.files};
  try{localStorage.setItem(LS,JSON.stringify(full));return}catch(e){}
  try{localStorage.setItem(LS,JSON.stringify(Object.assign({},full,{imgs:{pre:null,mch:null,preh:null},files:{raw:null}})))}catch(e){}
 }
 const readLS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const writeLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
 (function(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');
- if(d&&d.v){Object.assign(st.v,d.v);Object.assign(st.na,d.na||{});st.wells=d.wells||{};
+ if(d&&d.v){Object.assign(st.v,d.v);Object.assign(st.na,d.na||{});st.wells=d.wells||{};st.conds=d.conds||[];
   if(d.imgs)Object.assign(st.imgs,d.imgs);st.files=d.files||{raw:null}}
  IMGS.forEach(([s])=>{if(!(st.imgs[s]&&st.imgs[s].dataUrl))st.imgs[s]=null});
  if(!(st.files.raw&&st.files.raw.dataUrl))st.files.raw=null;
@@ -448,13 +459,39 @@ function w(id){
  const x=st.wells[id]||(st.wells[id]={cond:'',n:''});
  return x;
 }
+function renderConds(){
+ const box=$('#condList'); if(!box)return;
+ box.innerHTML=st.conds.length
+  ? st.conds.map(c=>`<span class="cond">${esc(c)}<button type="button" data-rm="${esc(c)}" aria-label="Remove ${esc(c)}">&times;</button></span>`).join('')
+  : '<p class="hint" style="margin:0">Nothing listed yet. Add a condition to start painting the map.</p>';
+ $$('[data-rm]',box).forEach(b=>b.addEventListener('click',()=>removeCond(b.dataset.rm)));
+}
+function addCond(){
+ const inp=$('#condNew'), name=(inp.value||'').trim();
+ if(!name)return;
+ if(st.conds.some(c=>c.toLowerCase()===name.toLowerCase())){$('#status').textContent='That condition is already on the list.';inp.value='';return}
+ st.conds.push(name); inp.value=''; st.brush=name;
+ saveDraft(); renderConds(); renderBrushes(); renderPlate(); updateStatus();
+}
+function removeCond(name){
+ /* Refuse rather than silently wipe the wells already painted with it. */
+ const used=wellIds().filter(id=>w(id).cond===name);
+ if(used.length){
+  $('#status').textContent=name+' is still on '+used.length+' well'+(used.length===1?'':'s')+' ('+used.slice(0,3).join(', ')+(used.length>3?' and more':'')+'). Repaint those first.';
+  return;
+ }
+ st.conds=st.conds.filter(c=>c!==name);
+ if(st.brush===name)st.brush=st.conds[0]||'';
+ saveDraft(); renderConds(); renderBrushes(); renderPlate(); updateStatus();
+}
 function renderBrushes(){
  const b=$('#brushes');
- b.innerHTML=CONDS.map(c=>`<button class="chip" data-b="${esc(c)}" aria-pressed="${st.brush===c}">${esc(c)}</button>`).join('')
-  +`<button class="chip" data-b="unused" aria-pressed="${st.brush==='unused'}">Not used</button>`;
+ b.innerHTML=st.conds.map(c=>`<button class="chip" data-b="${esc(c)}" aria-pressed="${st.brush===c}">${esc(c)}</button>`).join('')
+  +(st.conds.length?`<button class="chip" data-b="unused" aria-pressed="${st.brush==='unused'}">Not used</button>`:'');
  $$('[data-b]',b).forEach(x=>x.addEventListener('click',()=>{st.brush=x.dataset.b;renderBrushes()}));
  const show=st.mode==='assign';
- b.hidden=!show; $('#brushLb').hidden=!show; $('#fillBlocks').hidden=!show;
+ b.hidden=!show; $('#brushLb').hidden=!show||!st.conds.length; $('#fillBlocks').hidden=!show||!st.conds.length;
+ $('#condBlock').hidden=!show;
 }
 function wellHTML(id){
  const x=w(id); let cls=x.cond?'':'s-unused';
@@ -495,12 +532,12 @@ function renderEditor(){
  const id=st.sel,x=w(id);
  if(st.mode==='assign'){
   e.innerHTML=`<h4>Well ${esc(id)}</h4><div class="erow">
-  <div><label for="eCond">Condition</label><select id="eCond"><option value="">Not used</option>${CONDS.map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>`;
+  <div><label for="eCond">Condition</label><select id="eCond"><option value="">Not used</option>${st.conds.map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>`;
   $('#eCond').addEventListener('change',ev=>{x.cond=ev.target.value;if(!x.cond)x.n='';saveDraft();renderPlate();updateStatus()});
  }else{
   e.innerHTML=`<h4>Well ${esc(id)} &mdash; ${esc(x.cond||'no condition assigned')}</h4><div class="erow">
   <div><label for="eRead">Luminescence</label><input id="eRead" type="number" inputmode="decimal" value="${esc(x.n)}"></div>
-  <div><label for="eCond2">Condition</label><select id="eCond2"><option value="">Not used</option>${CONDS.map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
+  <div><label for="eCond2">Condition</label><select id="eCond2"><option value="">Not used</option>${st.conds.map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
   <p class="hint">Enter saves and moves to the next well.</p>`;
   $('#eRead').addEventListener('input',ev=>{x.n=ev.target.value;saveDraft();updateStatus();
    const btn=$(`[data-w="${id}"]`);
@@ -519,11 +556,12 @@ function renderEditor(){
 function fillBlocks(){
  const ids=wellIds();
  const reps=Math.max(1,parseInt(st.v.reps)||4);
- if(ids.length<CONDS.length*reps){$('#status').textContent='This plate has '+ids.length+' wells; '+CONDS.length+' conditions in blocks of '+reps+' need '+(CONDS.length*reps)+'. Paint conditions by hand or reduce the replicates.';return}
+ if(!st.conds.length){$('#status').textContent='List the conditions on this plate first.';return}
+ if(ids.length<st.conds.length*reps){$('#status').textContent='This plate has '+ids.length+' wells; '+st.conds.length+' conditions in blocks of '+reps+' need '+(st.conds.length*reps)+'. Paint conditions by hand or reduce the replicates.';return}
  let k=0; st.wells={};
- CONDS.forEach(c=>{for(let i=0;i<reps;i++,k++){st.wells[ids[k]]={cond:c,n:''}}});
+ st.conds.forEach(c=>{for(let i=0;i<reps;i++,k++){st.wells[ids[k]]={cond:c,n:''}}});
  saveDraft();renderPlate();updateStatus();
- $('#status').textContent=CONDS.length+' conditions painted in blocks of '+reps+' from well A1. Adjust any well that differs.';
+ $('#status').textContent=st.conds.length+' conditions painted in blocks of '+reps+' from well A1. Adjust any well that differs.';
 }
 /* paste import */
 function pasteImport(){
@@ -561,7 +599,8 @@ function problems(){
  });
  const ids=wellIds();
  const painted=ids.filter(id=>w(id).cond&&w(id).cond!=='unused');
- if(!painted.length)p.push({k:'w',m:'No conditions assigned on the plate map'});
+ if(!st.conds.length)p.push({k:'w',m:'No conditions listed for this plate'});
+ else if(!painted.length)p.push({k:'w',m:'No conditions assigned on the plate map'});
  /* Soft: a well that was set up but could not be read still belongs in the
     record, so a missing reading is counted and highlighted but does not hold
     the plate back. Everything else here has to be answered. */
@@ -738,13 +777,15 @@ $('#mAssign').addEventListener('click',()=>setMode('assign'));
 $('#mRead').addEventListener('click',()=>setMode('read'));
 $('#clearPlate').addEventListener('click',()=>{st.wells={};st.sel=null;saveDraft();renderPlate();updateStatus()});
 $('#fillBlocks').addEventListener('click',fillBlocks);
+$('#condAdd').addEventListener('click',addCond);
+$('#condNew').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();addCond()}});
 $('#pasteImport').addEventListener('click',pasteImport);
 $('#copyRow').addEventListener('click',()=>{const rec=buildRecord();rec.record_id='(draft)';offer('minigenome-draft.csv',minigenomeCSV([rec]))});
 $('#submit').addEventListener('click',submit);
 $('#expAssay').addEventListener('click',()=>{records.length?offer('minigenome.csv',minigenomeCSV(records)):($('#status').textContent='Nothing to export yet.')});
 $('#expReadings').addEventListener('click',()=>{records.length?offer('readings.csv',readingsCSV(records)):($('#status').textContent='Nothing to export yet.')});
 
-renderForm(); renderBrushes(); renderPlate(); updateStatus();
+renderForm(); renderConds(); renderBrushes(); renderPlate(); updateStatus();
 
 /* ---------- capabilities ---------- */
 const note=(msg,warn)=>{const n=$('#access');n.hidden=false;n.className='note'+(warn?' warn':'');n.innerHTML=msg};

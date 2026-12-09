@@ -39,7 +39,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 </style>
 <header class="top"><div class="wrap">
   <h1>Transfection &amp; Virus Rescue Record</h1>
-  <p>One form per rescue attempt, covering every harvest timepoint. Please submit even if the rescue failed &mdash; a failed rescue is still a record.</p>
+  <p>One form per rescue attempt, covering every harvest timepoint. Please submit even if the rescue failed.</p>
   <div class="who" id="who"></div>
 </div></header>
 
@@ -144,6 +144,7 @@ const V={
  diluent:['Serum-free DMEM','Serum-free MEM','Opti-MEM','PBS + 0.2% BSA','PBS','Virus transport media','Lysis buffer','Water','Other'],
  complex:['Opti-MEM','Serum-free DMEM','Other'],
  mcherry:['None','Weak','Moderate','Strong','Not assessed'],
+ mchow:['On its own, in a separate well','Alongside the PR8 plasmids, in the rescue well','Both — a separate well and in the rescue well'],
  sup:['None (raw supernatant)','Clarifying spin (e.g. 300 × g, 5 min)','Clarifying spin + filtration (0.22 µm)','Other'],
  lf:['Positive','Negative','Weak band','Invalid','Not performed'],
  freeze:['Neat supernatant','Supernatant + 10% FBS','Supernatant + glycerol','Supernatant + sucrose','Other'],
@@ -181,7 +182,6 @@ const S=[
   {k:'amt_na',l:'NA',t:'num',u:'ng',min:0,step:1},
   {k:'amt_m',l:'M',t:'num',u:'ng',min:0,step:1},
   {k:'amt_ns',l:'NS',t:'num',u:'ng',min:0,step:1},
-  {k:'amt_mcherry',l:'mCherry control plasmid',t:'num',u:'ng',min:0,step:1},
   {k:'total_dna',l:'Total DNA per well',t:'num',u:'ng',min:0,step:1},
   {k:'lipo_amount',l:'Lipofectamine 3000',t:'num',u:'µL',min:0,step:0.1,h:'Volume of reagent used per well.'},
   {k:'reagent_dna_ratio',l:'Reagent:DNA ratio',t:'text',ph:'e.g. 2.5 µL : 1 µg'},
@@ -193,6 +193,12 @@ const S=[
   {k:'well_rescue',l:'Well / flask label: full 8-plasmid rescue',t:'text',ph:'e.g. well A1'},
   {k:'well_np_control',l:'Well / flask label: -NP control',t:'text',cond:s=>s.np_control==='Yes'},
   {k:'well_mock',l:'Well / flask label: mock (no DNA)',t:'text'},
+  {k:'mcherry_used',l:'Was an mCherry control used?',t:'sel',o:V.yn,wide:1},
+  {k:'mcherry_how',l:'How was it used?',t:'sel',o:V.mchow,cond:s=>s.mcherry_used==='Yes',wide:1},
+  {k:'amt_mcherry',l:'mCherry plasmid amount',t:'num',u:'ng',min:0,step:1,cond:s=>s.mcherry_used==='Yes',
+   h:'Per well. If it went into both a separate well and the rescue well, give the amount per well and say which in the notes.'},
+  {k:'mcherry_notes',l:'Notes on the mCherry control',t:'ta',cond:s=>s.mcherry_used==='Yes',wide:1,
+   ph:'Anything about how it was set up or what it showed.'},
   {k:'controls_other',l:'Other controls (describe)',t:'text',wide:1}]},
  {n:'Post-transfection culture',f:[
   {k:'media_change',l:'Media changed after transfection?',t:'sel',o:V.yn},
@@ -203,9 +209,9 @@ const S=[
   {k:'harvest_timepoints',l:'Harvest timepoints',t:'multi',o:['24 h','48 h','72 h','Other'],wide:1,
    h:'Select every timepoint harvested for this record.'},
   {k:'harvest_timepoints_other',l:'Other timepoints (specify)',t:'text',cond:s=>(s.harvest_timepoints||'').includes('Other'),wide:1},
-  {k:'mcherry_signal',l:'mCherry signal observed',t:'sel',o:V.mcherry,
+  {k:'mcherry_signal',l:'mCherry signal observed',t:'sel',o:V.mcherry,cond:s=>s.mcherry_used==='Yes',
    h:'The transfection-efficiency proxy, read on the microscope before harvest.'},
-  {k:'mcherry_pct',l:'Estimated mCherry-positive cells',t:'num',u:'%',min:0,max:100,step:1,cond:s=>s.mcherry_signal!=='None'&&s.mcherry_signal!=='Not assessed'},
+  {k:'mcherry_pct',l:'Estimated mCherry-positive cells',t:'num',u:'%',min:0,max:100,step:1,cond:s=>s.mcherry_used==='Yes'&&!!s.mcherry_signal&&s.mcherry_signal!=='None'&&s.mcherry_signal!=='Not assessed'},
   {k:'sup_processing',l:'How was the harvested supernatant processed?',t:'sel',o:V.sup},
   {k:'sup_processing_other',l:'Processing (specify)',t:'text',cond:s=>s.sup_processing==='Other'}]},
  {n:'Passage',f:[

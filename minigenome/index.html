@@ -116,7 +116,7 @@ display:grid;place-content:center;gap:1px;cursor:pointer;padding:2px;min-width:0
 </style>
 <div class="plate" id="plateBlock">
   <h3>Plate map &amp; readings</h3>
-  <p class="cap">Assign each well its transfection condition, then enter the luminescence reading per well. The summary and rank order below the map update as you go.</p>
+  <p class="cap">Assign each well its transfection condition, then enter the luminescence reading per well.</p>
   <div class="ptools">
     <div class="seg" role="group" aria-label="Plate mode">
       <button id="mAssign" aria-pressed="true">Assign conditions</button>
@@ -219,7 +219,7 @@ const S=[
   {k:'attempt_number',l:'Attempt number',t:'num',min:1,step:1,ph:'1',h:'Which attempt at this assay is this?'},
   {k:'transfection_date',l:'Date of transfection',t:'date',req:1,hard:1},
   {k:'assay_id',l:'Assay name / ID',t:'text',ph:'e.g. MG-PB2-panel-1'},
-  {k:'reps',l:'Replicates per condition',t:'num',min:1,max:12,step:1,req:1,hard:1,h:'Used by Auto-fill blocks and the summary.'}]},
+  {k:'reps',l:'Replicates per condition',t:'num',min:1,max:12,step:1,req:1,hard:1,h:'How many wells Auto-fill blocks gives each condition.'}]},
  {n:'Cell seeding',f:[
   {k:'cell_line',l:'Cell line',t:'sel',o:V.cells,req:1,hard:1},
   {k:'cell_line_other',l:'Cell line (specify)',t:'text',cond:s=>s.cell_line==='Other'},
@@ -341,7 +341,7 @@ function imagesHTML(){
   <input type="file" accept="image/*" id="img${cap}"></div>
   <textarea data-k="image_${s}_comment" aria-label="Comment on the ${esc(l)}" placeholder="Comment on this image" style="min-height:70px;margin-top:8px">${esc(st.v['image_'+s+'_comment']||'')}</textarea></div>`}).join('')+
   `<div class="f"><div class="lab"><label for="rawFile">Plate reader raw file</label></div>
-  <div class="drop" id="dropRaw"><div id="rawPrev" style="font-size:13px"></div><span id="rawTxt">The instrument export (.xlsx, .txt, &#8230;) &mdash; a deliverable of this task.</span>
+  <div class="drop" id="dropRaw"><div id="rawPrev" style="font-size:13px"></div><span id="rawTxt">The file the plate reader produced (.xlsx, .csv, .txt &#8230;), attached as it came off the instrument.</span>
   <input type="file" id="rawFile"></div>
   <textarea data-k="raw_file_comment" aria-label="Comment on the raw file" placeholder="Comment on this file" style="min-height:70px;margin-top:8px">${esc(st.v.raw_file_comment||'')}</textarea></div></div>
  <p class="help" id="imgNote" style="margin-top:9px"></p></fieldset>`;
@@ -459,7 +459,7 @@ function wellHTML(id){
  if(x.cond&&x.cond!=='unused'&&x.n!=='')cls='s-read';
  else if(x.cond&&x.cond!=='unused')cls='s-cond';
  return `<button type="button" class="well ${cls}${need?' need':''}" data-w="${id}" aria-pressed="${st.sel===id}" aria-label="Well ${id}">
-  <span class="wid">${id}</span><span class="wc">${esc(x.cond&&x.cond!=='unused'?x.cond:'&middot;')}</span><span class="wn">${x.n===''?'&ndash;':esc(x.n)}</span></button>`;
+  <span class="wid">${id}</span><span class="wc">${x.cond&&x.cond!=='unused'?esc(x.cond):'&middot;'}</span><span class="wn">${x.n===''?'&ndash;':esc(x.n)}</span></button>`;
 }
 function renderPlate(){
  const[r,c]=dims(), g=$('#pgrid');

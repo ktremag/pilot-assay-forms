@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transfection &amp; Virus Rescue Record</title>
+<meta name="description" content="Bench data-capture form for PR8 8-plasmid reverse genetics rescue: transfection mix, controls, harvest, passage, lateral flow test, aliquots.">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a printed laboratory worksheet — plain, legible, no decoration.
+   Shared with the plaque form on purpose; the two runtimes are kept
+   identical by hand until they are lifted into a shared file. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0e0e0e);--ink:light-dark(#000,#f0f0f0);--dim:light-dark(#555,#a8a8a8);
+--line:light-dark(#000,#c9c9c9);--rule:light-dark(#bbb,#4a4a4a);--fill:light-dark(#000,#e8e8e8);
+--on:light-dark(#fff,#0e0e0e);--soft:light-dark(#f2f2f2,#232323);--err:light-dark(#c00000,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,Arial,Helvetica,sans-serif;overflow-x:clip;padding-bottom:92px}
+h1,h2,h3{font-family:"Times New Roman",Times,serif;line-height:1.1;text-wrap:balance;margin:0;font-weight:700}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(4vw,14px)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:0;padding:8px 9px;width:100%;min-height:44px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--fill);outline-offset:1px}
+.mono{font-family:"Courier New",Courier,monospace;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{border-bottom:3px double var(--line)}
+.top .wrap{padding-top:20px;padding-bottom:14px}
+.top h1{font-size:clamp(26px,3.6vw,36px)}
+.top p{margin:6px 0 0;color:var(--dim);font-size:14px;max-width:66ch}
+.top .who{margin-top:8px;font-size:13px;color:var(--dim);font-family:"Courier New",Courier,monospace}
+</style>
+<header class="top"><div class="wrap">
+  <h1>Transfection &amp; Virus Rescue Record</h1>
+  <p>One form per rescue attempt, covering every harvest timepoint. Please submit even if the rescue failed &mdash; a failed rescue is still a record.</p>
+  <div class="who" id="who"></div>
+</div></header>
+
+<style>
+.note{margin:16px 0 0;padding:10px 12px;font-size:14px;border:1px solid var(--line);background:var(--soft)}
+.note.warn{border-color:var(--err);color:var(--err);background:var(--bg)}
+.note b{font-weight:700}
+</style>
+<div class="wrap"><div id="access" class="note" hidden></div></div>
+
+<style>
+.form{padding:18px 0 8px}
+fieldset{border:1px solid var(--line);margin:0 0 18px;padding:12px 14px 16px}
+legend{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:19px;padding:0 7px}
+legend small{font-family:Roboto,Arial,sans-serif;font-weight:400;color:var(--dim);font-size:13px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px}
+.f{min-width:0}.f.wide{grid-column:1/-1}
+.f .lab{display:flex;gap:8px;align-items:baseline;font-size:13px;margin-bottom:4px}
+.f .lab .req{color:var(--err);font-weight:700}
+.f .na{margin-left:auto;display:inline-flex;gap:4px;align-items:center;font-size:12px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.f .na input{width:auto;min-height:0;margin:0}
+.f .help{font-size:12px;color:var(--dim);margin:3px 0 0}
+.f .units{display:flex;gap:5px}.f .units select{width:auto;flex:0 0 auto;min-width:88px}
+.f.isna input,.f.isna select,.f.isna textarea{color:var(--dim);background:var(--soft)}
+.f.isna .chip{opacity:.5;pointer-events:none}
+.f.bad input,.f.bad select,.f.bad textarea{border:2px solid var(--err)}
+textarea{min-height:132px;resize:vertical}
+.drop{border:1px dashed var(--line);padding:11px;text-align:center;font-size:13.5px;color:var(--dim)}
+.drop.has{border-style:solid;color:var(--ink)}
+.drop img{max-width:100%;max-height:150px;display:block;margin:0 auto 8px;border:1px solid var(--line)}
+.drop input[type=file]{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--bg);padding:8px 11px;font-size:13px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--fill);color:var(--on);font-weight:700}
+</style>
+<section class="form"><div class="wrap" id="form"></div></section>
+
+<style>
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);z-index:2}
+.bar .wrap{display:flex;gap:9px;align-items:center;padding-block:10px}
+.bar .st{flex:1;font-size:13.5px;min-width:0}
+.btn{border:1px solid var(--line);background:var(--fill);color:var(--on);font-weight:700;padding:11px 16px;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:var(--bg);color:var(--ink);font-weight:400}
+.btn[disabled]{opacity:.5;cursor:default}
+@media(max-width:620px){.bar .bt{display:none}.btn{padding:11px 13px}}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="st" id="status">Draft is kept on this device as you type.</div>
+  <button class="btn ghost" id="retry" hidden>Retry unsent</button>
+  <button class="btn ghost bt" id="copyRow">Download row</button>
+  <button class="btn" id="submit">Submit record</button>
+</div></div>
+
+<style>
+.recs{border-top:3px double var(--line);padding:22px 0 30px}
+.recs h2{font-size:22px;margin-bottom:3px}
+.recs .sub{color:var(--dim);font-size:13.5px;margin:0 0 13px;max-width:70ch}
+.exp{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+table.rt{border-collapse:collapse;width:100%;font-size:13.5px}
+table.rt th,table.rt td{text-align:left;padding:7px 9px;border:1px solid var(--rule);vertical-align:top}
+table.rt thead th{background:var(--soft);font-weight:700;white-space:nowrap}
+table.rt td.n{text-align:right;white-space:nowrap;font-family:"Courier New",Courier,monospace}
+.flag{display:inline-block;font-size:11px;padding:0 5px;border:1px solid var(--err);color:var(--err);margin-right:3px}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:9px;border:1px solid var(--rule);margin-bottom:8px}.stack td{display:flow-root;border:0;padding:3px 7px;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.2em;margin-inline-start:-8.6em;white-space:normal;color:var(--dim);font-size:12px}.stack td:empty{display:none}}
+</style>
+<section class="recs"><div class="wrap">
+  <h2>Submitted records</h2>
+  <p class="sub" id="recsSub">Loading&hellip;</p>
+  <div class="exp">
+    <button class="btn ghost" id="expAssay">Export transfections.csv</button>
+  </div>
+  <div class="scroll"><table class="rt stack" id="recsT"></table></div>
+</div></section>
+
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+</script>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const NA='N/A';
+
+/* ======================================================================
+   WHERE SUBMISSIONS GO
+   Same Apps Script web app as the plaque form. Until it is set, the form
+   still works and keeps records on this device.
+   ====================================================================== */
+const CONFIG={ENDPOINT:'https://script.google.com/macros/s/AKfycbzK4XYZM25Gnt5e_6hjyRqipLPU4JgPGYhchcp0mSnlXCR2rWYOf-yiJwMyoTMCGv19/exec',MAX_IMAGE_PX:1600,IMAGE_QUALITY:0.82};
+/* ==================================================================== */
+
+const V={
+ cells:['HEK293T','HEK293','MDCK','MDCK-SIAT1','A549','A549-ACE2','Vero','Vero E6','Vero E6-TMPRSS2','BHK-21','Huh7','LLC-MK2','COS-7','Other'],
+ ratio:['1:1','1:2','1:3','1:4','2:1','3:1','4:1','9:1','Other'],
+ densU:['cells/well','cells/cm²','cells/mL'],
+ vessel:['6-well plate','12-well plate','24-well plate','48-well plate','96-well plate','T25 flask','T75 flask','Other'],
+ media:['DMEM + 10% FBS + 1% P/S','DMEM + 2% FBS + 1% P/S','EMEM + 10% FBS + 1% P/S','MEM + 5% FBS + 1% P/S','DMEM/F-12 + 10% FBS','Opti-MEM (serum-free)','Serum-free + TPCK-trypsin','Other'],
+ conf:['<50%','50–70%','70–90%','90–100% (just confluent)','Overgrown / multilayered','Not assessed'],
+ temp:['37 °C','35 °C','34 °C','33 °C','Room temperature','4 °C','Other'],
+ yn:['Yes','No'],
+ diluent:['Serum-free DMEM','Serum-free MEM','Opti-MEM','PBS + 0.2% BSA','PBS','Virus transport media','Lysis buffer','Water','Other'],
+ complex:['Opti-MEM','Serum-free DMEM','Other'],
+ mcherry:['None','Weak','Moderate','Strong','Not assessed'],
+ sup:['None (raw supernatant)','Clarifying spin (e.g. 300 × g, 5 min)','Clarifying spin + filtration (0.22 µm)','Other'],
+ lf:['Positive','Negative','Weak band','Invalid','Not performed'],
+ freeze:['Neat supernatant','Supernatant + 10% FBS','Supernatant + glycerol','Supernatant + sucrose','Other'],
+ storage:['-80 °C','Liquid nitrogen','Other']
+};
+
+/* field schema — this order is the CSV column order */
+const S=[
+ {n:'Run',f:[
+  {k:'operator',l:'Pseudonymous name',t:'text',req:1,hard:1,ph:'Happy hippo'},
+  {k:'attempt_number',l:'Rescue attempt number',t:'num',min:1,step:1,ph:'1',h:'Which attempt at this rescue is this?'},
+  {k:'transfection_date',l:'Date of transfection',t:'date',req:1,hard:1},
+  {k:'rescue_id',l:'Transfection name / ID',t:'text',ph:'e.g. PR8-R3'}]},
+ {n:'Cell seeding',f:[
+  {k:'cell_line',l:'Cell line',t:'sel',o:V.cells,req:1,hard:1},
+  {k:'cell_line_other',l:'Cell line (specify)',t:'text',cond:s=>s.cell_line==='Other'},
+  {k:'coculture',l:'Co-culture?',t:'sel',o:V.yn},
+  {k:'coculture_partner',l:'Second cell line',t:'sel',o:V.cells,cond:s=>s.coculture==='Yes'},
+  {k:'coculture_partner_other',l:'Second cell line (specify)',t:'text',cond:s=>s.coculture==='Yes'&&s.coculture_partner==='Other'},
+  {k:'coculture_ratio',l:'Co-culture ratio',t:'sel',o:V.ratio,cond:s=>s.coculture==='Yes',h:'First line : second line.'},
+  {k:'coculture_ratio_other',l:'Ratio (specify)',t:'text',cond:s=>s.coculture==='Yes'&&s.coculture_ratio==='Other'},
+  {k:'seeding_density',l:'Seeding density',t:'num',us:V.densU,min:0,ph:'300000'},
+  {k:'cell_passage',l:'Cell passage number',t:'num',min:0,step:1},
+  {k:'vessel',l:'Vessel format',t:'sel',o:V.vessel,req:1,hard:1},
+  {k:'vessel_other',l:'Vessel (specify)',t:'text',cond:s=>s.vessel==='Other'},
+  {k:'media',l:'Growth media composition',t:'sel',o:V.media},
+  {k:'media_other',l:'Media (specify)',t:'text',cond:s=>s.media==='Other',wide:1},
+  {k:'confluency',l:'Confluency at transfection',t:'sel',o:V.conf}]},
+ {n:'Transfection mix',f:[
+  {k:'amt_pb2',l:'PB2',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_pb1',l:'PB1',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_pa',l:'PA',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_ha',l:'HA',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_np',l:'NP',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_na',l:'NA',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_m',l:'M',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_ns',l:'NS',t:'num',u:'ng',min:0,step:1},
+  {k:'amt_mcherry',l:'mCherry control plasmid',t:'num',u:'ng',min:0,step:1},
+  {k:'total_dna',l:'Total DNA per well',t:'num',u:'ng',min:0,step:1},
+  {k:'lipo_amount',l:'Lipofectamine 3000',t:'num',u:'µL',min:0,step:0.1,h:'Volume of reagent used per well.'},
+  {k:'reagent_dna_ratio',l:'Reagent:DNA ratio',t:'text',ph:'e.g. 2.5 µL : 1 µg'},
+  {k:'complexation_medium',l:'Complexation medium',t:'sel',o:V.complex},
+  {k:'complexation_other',l:'Medium (specify)',t:'text',cond:s=>s.complexation_medium==='Other'},
+  {k:'mix_incubation',l:'Mix incubation time',t:'num',u:'min',min:0,h:'How long the DNA-reagent complexes were incubated before adding to cells.'}]},
+ {n:'Controls',f:[
+  {k:'np_control',l:'Was a -NP negative control transfection included?',t:'sel',o:V.yn,req:1,hard:1,wide:1},
+  {k:'well_rescue',l:'Well / flask label: full 8-plasmid rescue',t:'text',ph:'e.g. well A1'},
+  {k:'well_np_control',l:'Well / flask label: -NP control',t:'text',cond:s=>s.np_control==='Yes'},
+  {k:'well_mock',l:'Well / flask label: mock (no DNA)',t:'text'},
+  {k:'controls_other',l:'Other controls (describe)',t:'text',wide:1}]},
+ {n:'Post-transfection culture',f:[
+  {k:'media_change',l:'Media changed after transfection?',t:'sel',o:V.yn},
+  {k:'media_change_when',l:'When was the media changed?',t:'text',cond:s=>s.media_change==='Yes',ph:'e.g. 6 h post-transfection'},
+  {k:'incubation_temp',l:'Incubation temperature',t:'sel',o:V.temp},
+  {k:'harvest_duration',l:'Duration before first harvest',t:'num',us:['h','days'],min:0,step:1,ph:'48'}]},
+ {n:'Harvest',f:[
+  {k:'harvest_timepoints',l:'Harvest timepoints',t:'multi',o:['24 h','48 h','72 h','Other'],wide:1,
+   h:'Select every timepoint harvested for this record.'},
+  {k:'harvest_timepoints_other',l:'Other timepoints (specify)',t:'text',cond:s=>(s.harvest_timepoints||'').includes('Other'),wide:1},
+  {k:'mcherry_signal',l:'mCherry signal observed',t:'sel',o:V.mcherry,
+   h:'The transfection-efficiency proxy, read on the microscope before harvest.'},
+  {k:'mcherry_pct',l:'Estimated mCherry-positive cells',t:'num',u:'%',min:0,max:100,step:1,cond:s=>s.mcherry_signal!=='None'&&s.mcherry_signal!=='Not assessed'},
+  {k:'sup_processing',l:'How was the harvested supernatant processed?',t:'sel',o:V.sup},
+  {k:'sup_processing_other',l:'Processing (specify)',t:'text',cond:s=>s.sup_processing==='Other'}]},
+ {n:'Passage',f:[
+  {k:'passaged',l:'Was the harvested supernatant passaged?',t:'sel',o:V.yn,req:1,hard:1,wide:1},
+  {k:'passage_cell_line',l:'Passage cell line',t:'sel',o:V.cells,cond:s=>s.passaged==='Yes',req:1},
+  {k:'passage_cell_line_other',l:'Passage cell line (specify)',t:'text',cond:s=>s.passaged==='Yes'&&s.passage_cell_line==='Other'},
+  {k:'passage_inoculum',l:'Supernatant used to inoculate',t:'text',cond:s=>s.passaged==='Yes',ph:'e.g. 500 µL undiluted, or 1:10 dilution'},
+  {k:'passage_media',l:'Passage media',t:'sel',o:V.media,cond:s=>s.passaged==='Yes'},
+  {k:'passage_media_other',l:'Passage media (specify)',t:'text',cond:s=>s.passaged==='Yes'&&s.passage_media==='Other'},
+  {k:'passage_trypsin',l:'TPCK-trypsin in passage media',t:'num',u:'µg/mL',min:0,cond:s=>s.passaged==='Yes',h:'Use N/A if no trypsin was added.'},
+  {k:'passage_duration',l:'Passage duration',t:'num',us:['h','days'],min:0,cond:s=>s.passaged==='Yes'},
+  {k:'passage_temp',l:'Passage incubation temperature',t:'sel',o:V.temp,cond:s=>s.passaged==='Yes'}]},
+ {n:'Lateral flow',f:[
+  {k:'lf_rescued_result',l:'Result: rescued + passaged stock',t:'sel',o:V.lf,req:1,hard:1},
+  {k:'lf_rescued_read_time',l:'Read time (rescued stock)',t:'text',cond:s=>s.lf_rescued_result!=='Not performed',ph:'e.g. 15 min'},
+  {k:'lf_dilution',l:'Dilution measured',t:'text',wide:1,ph:'e.g. undiluted, 1:2, 1:10',
+   h:'The dilution of the sample applied to the lateral flow cassette.'},
+  {k:'lf_diluent',l:'Supernatant diluted in',t:'sel',o:V.diluent},
+  {k:'lf_diluent_other',l:'Diluent (specify)',t:'text',cond:s=>s.lf_diluent==='Other'},
+  {k:'lf_np_result',l:'Result: -NP negative control',t:'sel',o:V.lf,req:1,hard:1,cond:s=>s.np_control==='Yes'},
+  {k:'lf_np_read_time',l:'Read time (-NP control)',t:'text',cond:s=>s.np_control==='Yes'&&!!s.lf_np_result&&s.lf_np_result!=='Not performed',ph:'e.g. 15 min'},
+  {k:'lf_presup_result',l:'Result: pre-passage supernatant (optional)',t:'sel',o:V.lf},
+  {k:'lf_presup_read_time',l:'Read time (pre-passage)',t:'text',cond:s=>s.lf_presup_result!==''&&s.lf_presup_result!=='Not performed'&&s.lf_presup_result!==NA,ph:'e.g. 15 min'}]},
+ {n:'Aliquots',f:[
+  {k:'vial_count',l:'Number of frozen vials',t:'num',min:0,step:1,ph:'3'},
+  {k:'vial_volume',l:'Volume per vial',t:'num',u:'µL',min:0,step:50,ph:'500'},
+  {k:'freeze_medium',l:'Freeze medium',t:'sel',o:V.freeze},
+  {k:'freeze_medium_other',l:'Freeze medium (specify)',t:'text',cond:s=>s.freeze_medium==='Other'},
+  {k:'storage_temp',l:'Storage temperature',t:'sel',o:V.storage},
+  {k:'label_check',l:'Vial labels include pseudonymous name and date?',t:'sel',o:V.yn}]},
+ {n:'Notes',f:[
+  {k:'notes',l:'Notes on this run',t:'ta',wide:1,ph:'Anything someone troubleshooting this rescue later would want to know.'},
+  {k:'went_wrong',l:'What went wrong, if anything',t:'ta',wide:1,ph:'Contamination, toxicity, a timing slip, a missed control. Anything that could explain an odd result.'},
+  {k:'next_time',l:'What would you change next time',t:'ta',wide:1,ph:'Seed a day earlier, a different ratio, a different reagent amount.'},
+  {k:'wish_had',l:'Equipment, consumables or reagents you wished you had',t:'ta',wide:1,ph:'A fluorescence microscope, more plasmid, a second lateral flow kit.'}]}
+];
+const FIELDS=S.flatMap(s=>s.f);
+const SEC={}; S.forEach(sec=>sec.f.forEach(f=>{SEC[f.k]=sec}));
+const secHidden=f=>{const sec=SEC[f.k]; return !!(sec&&sec.cond&&!sec.cond(st.v))};
+
+const IMGS=[['pre','Pre-transfection cell image','A photo of the monolayer before transfection.'],
+            ['preh','Pre-harvest cell image','A photo of the cells directly before harvest, mCherry signal if visible.'],
+            ['lfr','Lateral flow: rescued + passaged stock','Photo of the lateral flow test for the rescued and passaged stock, bands visible.'],
+            ['lfn','Lateral flow: -NP negative control','Photo of the lateral flow test for the -NP control, bands visible.']];
+
+const st={v:{},na:{},imgs:{}};
+FIELDS.forEach(f=>{st.v[f.k]=''; if(f.us)st.v[f.k+'_unit']=f.us[0];});
+IMGS.forEach(([s])=>st.imgs[s]=null);
+st.v.transfection_date=new Date().toLocaleDateString('en-CA');
+IMGS.forEach(([s])=>st.v['image_'+s+'_comment']='');
+let records=[],pending=[],showErr=false;
+
+const LS='transfect-draft-v1', OUT='transfect-outbox-v1', HIST='transfect-history-v1';
+function saveDraft(){
+ const full={v:st.v,na:st.na,imgs:st.imgs};
+ try{localStorage.setItem(LS,JSON.stringify(full));return}catch(e){}
+ try{localStorage.setItem(LS,JSON.stringify(Object.assign({},full,{imgs:{pre:null,preh:null,lfr:null,lfn:null}})))}catch(e){}
+}
+const readLS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const writeLS=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}};
+(function(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');
+ if(d&&d.v){Object.assign(st.v,d.v);Object.assign(st.na,d.na||{});st.imgs=d.imgs||{}};IMGS.forEach(([s])=>{if(!(st.imgs[s]&&st.imgs[s].dataUrl))st.imgs[s]=null})}catch(e){}})();
+
+/* ---------- fields ---------- */
+function fieldHTML(f){
+ const id='f_'+f.k, val=st.v[f.k], na=!!st.na[f.k];
+ let ctl='';
+ if(f.t==='sel'){
+  ctl=`<select id="${id}" data-k="${f.k}"><option value="">&mdash; select &mdash;</option>`+
+   f.o.map(o=>`<option${o===val?' selected':''}>${esc(o)}</option>`).join('')+
+   (f.hard?'':`<option value="${NA}"${val===NA?' selected':''}>${NA}</option>`)+`</select>`;
+ }else if(f.t==='ta'){
+  ctl=`<textarea id="${id}" data-k="${f.k}" placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>`;
+ }else if(f.t==='multi'){
+  const vals=String(val||'').split('; ').filter(Boolean);
+  ctl=`<div class="chips" id="${id}" data-multi="${f.k}" role="group" aria-label="${esc(f.l)}">`+
+   f.o.map(o=>`<button type="button" class="chip" data-o="${esc(o)}" aria-pressed="${vals.includes(o)}">${esc(o)}</button>`).join('')+`</div>`;
+ }else if(f.t==='num'){
+  const inp=`<input id="${id}" data-k="${f.k}" type="number" inputmode="decimal" value="${esc(val)}" placeholder="${esc(f.ph||'')}"${f.min!=null?` min="${f.min}"`:''}${f.max!=null?` max="${f.max}"`:''}${f.step?` step="${f.step}"`:''}>`;
+  if(f.us)ctl=`<div class="units">${inp}<select data-k="${f.k}_unit" aria-label="Unit for ${esc(f.l)}">`+f.us.map(u=>`<option${u===st.v[f.k+'_unit']?' selected':''}>${esc(u)}</option>`).join('')+`</select></div>`;
+  else if(f.u)ctl=`<div class="units">${inp}<span style="align-self:center;font-size:13px;color:var(--dim);white-space:nowrap">${esc(f.u)}</span></div>`;
+  else ctl=inp;
+ }else ctl=`<input id="${id}" data-k="${f.k}" type="${f.t}" value="${esc(val)}" placeholder="${esc(f.ph||'')}">`;
+ return `<div class="f${f.wide?' wide':''}${na?' isna':''}" data-fk="${f.k}">
+  <div class="lab"><label for="${id}">${esc(f.l)}${f.req?' <b class="req">*</b>':''}</label>
+  ${f.hard?'':`<label class="na"><input type="checkbox" data-na="${f.k}"${na?' checked':''}> N/A</label>`}</div>
+  ${ctl}${f.h?`<p class="help">${esc(f.h)}</p>`:''}</div>`;
+}
+function renderForm(){
+ $('#form').innerHTML=S.map((s,i)=>`<fieldset data-sec="${i}"><legend>${esc(s.n)}</legend>`+
+  `<div class="fgrid">`+s.f.map(fieldHTML).join('')+`</div></fieldset>`).join('')+imagesHTML();
+ $$('#form [data-k]').forEach(el=>{
+  const h=()=>{st.v[el.dataset.k]=el.value;onChange(el.dataset.k)};
+  el.addEventListener('input',h); el.addEventListener('change',h);
+ });
+ $$('#form [data-multi]').forEach(box=>{
+  box.addEventListener('click',e=>{
+   const b=e.target.closest('.chip'); if(!b)return;
+   const k=box.dataset.multi, vals=String(st.v[k]||'').split('; ').filter(Boolean);
+   const o=b.dataset.o, at=vals.indexOf(o);
+   if(at<0)vals.push(o); else vals.splice(at,1);
+   st.v[k]=vals.join('; ');
+   b.setAttribute('aria-pressed',String(at<0));
+   saveDraft(); updateStatus();
+  });
+ });
+ $$('#form [data-na]').forEach(cb=>{
+  const k=cb.dataset.na, box=$(`.f[data-fk="${k}"]`);
+  if(cb.checked)$$('input,select,textarea,button',box).forEach(i=>{if(!i.dataset.na)i.disabled=true});
+  cb.addEventListener('change',()=>{
+   st.na[k]=cb.checked; box.classList.toggle('isna',cb.checked); box.classList.remove('bad');
+   $$('input,select,textarea,button',box).forEach(i=>{if(!i.dataset.na)i.disabled=cb.checked});
+   saveDraft(); updateStatus();
+  });
+ });
+ IMGS.forEach(([s])=>{$('#img'+s.charAt(0).toUpperCase()+s.slice(1)).addEventListener('change',e=>pickImg(e,s))});
+ updateCond(); renderImgs();
+}
+function imagesHTML(){
+ return `<fieldset><legend>Images</legend><div class="fgrid">`+
+  IMGS.map(([s,l,ph])=>{const cap=s.charAt(0).toUpperCase()+s.slice(1);
+   return `<div class="f"><div class="lab"><label for="img${cap}">${esc(l)}</label></div>
+  <div class="drop" id="drop${cap}"><div id="${s}Prev"></div><span id="${s}Txt">${esc(ph)}</span>
+  <input type="file" accept="image/*" id="img${cap}"></div>
+  <textarea data-k="image_${s}_comment" aria-label="Comment on the ${esc(l)}" placeholder="Comment on this image" style="min-height:70px;margin-top:8px">${esc(st.v['image_'+s+'_comment']||'')}</textarea></div>`}).join('')+
+  `</div><p class="help" id="imgNote" style="margin-top:9px"></p></fieldset>`;
+}
+function onChange(k){
+ updateCond(); saveDraft(); updateStatus();
+}
+function updateCond(){
+ S.forEach((sec,i)=>{const fs=$(`fieldset[data-sec="${i}"]`); if(fs)fs.hidden=!!(sec.cond&&!sec.cond(st.v))});
+ FIELDS.forEach(f=>{const box=$(`.f[data-fk="${f.k}"]`); if(!box)return;
+  const show=(!f.cond||f.cond(st.v))&&!secHidden(f); box.hidden=!show; if(!show)box.classList.remove('bad')});
+}
+
+/* ---------- images ---------- */
+function shrink(file){
+ return new Promise((res,rej)=>{
+  const fr=new FileReader();
+  fr.onerror=()=>rej(new Error('Could not read that file.'));
+  fr.onload=()=>{
+   const im=new Image();
+   im.onerror=()=>rej(new Error('Could not read that image.'));
+   im.onload=()=>{
+    const sc=Math.min(1,CONFIG.MAX_IMAGE_PX/Math.max(im.width,im.height));
+    const c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(im.width*sc)); c.height=Math.max(1,Math.round(im.height*sc));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    try{res(c.toDataURL('image/jpeg',CONFIG.IMAGE_QUALITY))}catch(e){rej(new Error('Could not process that image.'))}
+   };
+   im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+ });
+}
+async function pickImg(e,slot){
+ const file=e.target.files&&e.target.files[0]; if(!file)return;
+ const txt=$('#'+slot+'Txt');
+ if(!/^image\//.test(file.type)){txt.textContent='That is not an image file.';return}
+ txt.textContent='Preparing the image…';
+ try{
+  const dataUrl=await shrink(file);
+  st.imgs[slot]={name:file.name,dataUrl,kb:Math.round(dataUrl.length*0.75/1024)};
+  saveDraft(); renderImgs(); updateStatus();
+ }catch(err){txt.textContent=(err&&err.message)||'Could not read that image.'}
+}
+function renderImgs(){
+ IMGS.forEach(([s])=>{
+  const im=st.imgs[s], prev=$('#'+s+'Prev'), txt=$('#'+s+'Txt'), box=$('#drop'+s.charAt(0).toUpperCase()+s.slice(1));
+  if(!prev)return;
+  prev.innerHTML='';
+  if(im&&im.dataUrl){const el=document.createElement('img');el.src=im.dataUrl;el.alt='';prev.appendChild(el);
+   txt.textContent='Attached: '+im.name+' ('+im.kb+' KB)'; box.classList.add('has')}
+  else box.classList.remove('has');
+ });
+ const n=$('#imgNote');
+ if(n)n.textContent='Images are resized to '+CONFIG.MAX_IMAGE_PX+' px on the long edge and sent with the record.';
+}
+
+/* ---------- validation ---------- */
+function problems(){
+ const p=[];
+ FIELDS.forEach(f=>{
+  if(!f.req||secHidden(f)||(f.cond&&!f.cond(st.v)))return;
+  const v=st.v[f.k];
+  if(f.hard){if(v===''||v==null||v===NA)p.push({k:f.k,m:f.l})}
+  else if(!st.na[f.k]&&(v===''||v==null))p.push({k:f.k,m:f.l});
+ });
+ return p;
+}
+function updateStatusText(){
+ const p=problems();
+ return p.length?('Next rescue: '+p.length+' still to answer.'):'Next rescue: ready.';
+}
+function updateStatus(){
+ const p=problems(), s=$('#status');
+ if(!p.length)s.textContent='Record complete. Ready to submit.';
+ else s.innerHTML=`<b>${p.length}</b> still to answer. First: ${esc(p[0].m)}`;
+}
+function markBad(p){
+ $$('.f.bad').forEach(x=>x.classList.remove('bad'));
+ p.forEach(x=>{const box=$(`.f[data-fk="${x.k}"]`); if(box)box.classList.add('bad')});
+ const first=p[0]; if(!first)return;
+ const t=$(`.f[data-fk="${first.k}"]`)||document.getElementById(first.k);
+ (t.closest&&t.closest('fieldset')||t).scrollIntoView({block:'center',behavior:'smooth'});
+}
+
+/* ---------- record ---------- */
+function valFor(f){
+ if(secHidden(f)||(f.cond&&!f.cond(st.v)))return '';
+ if(st.na[f.k])return NA;
+ return st.v[f.k]===''?'':st.v[f.k];
+}
+function buildRecord(){
+ const fields={};
+ FIELDS.forEach(f=>{fields[f.k]=valFor(f);
+  if(f.us)fields[f.k+'_unit']=((f.cond&&!f.cond(st.v))||st.na[f.k])?'':st.v[f.k+'_unit']});
+ const rec={schema:1,submitted_at:new Date().toISOString(),submitted_by:'',fields};
+ IMGS.forEach(([s])=>{rec['image_'+s+'_file']=st.imgs[s]?st.imgs[s].name:'';
+  rec['image_'+s+'_comment']=st.v['image_'+s+'_comment']||''});
+ return rec;
+}
+
+/* ---------- CSV ---------- */
+const COLS=(()=>{const c=['record_id','submitted_at'];
+ FIELDS.forEach(f=>{c.push(f.k); if(f.us)c.push(f.k+'_unit')});
+ IMGS.forEach(([s])=>{c.push('image_'+s+'_file','image_'+s+'_comment')});
+ return c})();
+const q=v=>{if(typeof v==='number'&&isFinite(v))return String(v);const s=v==null?'':String(v);const t=/^[=+\-@\t\r]/.test(s)?"'"+s:s;return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+function transfectionsCSV(rows){
+ return [COLS.map(q).join(','),...rows.map(r=>COLS.map(c=>(c in r)?r[c]:((r.fields&&c in r.fields)?r.fields[c]:'')).map(q).join(','))].join('\n');
+}
+function offer(name,text){
+ try{
+  const a=document.createElement('a'), url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));
+  a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  $('#status').textContent='Downloaded '+name+'.';
+ }catch(e){$('#status').textContent='Could not download the file in this browser.'}
+}
+
+/* ---------- submit ---------- */
+function payloadFor(rec){
+ return {record_id:rec.record_id,form_type:'transfection',
+  assay:{columns:COLS,values:COLS.map(c=>(c in rec)?rec[c]:((rec.fields&&c in rec.fields)?rec.fields[c]:''))},
+  images:Object.fromEntries(IMGS.map(([s])=>[s,rec['_img'+s]||null]))};
+}
+async function postOnce(body){
+ let r;
+ try{
+  r=await fetch(CONFIG.ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body});
+ }catch(e){throw new Error('could not reach the server, so check the connection')}
+ const t=await r.text(); let j;
+ try{j=JSON.parse(t)}catch(e){throw new Error('the server did not confirm the record')}
+ if(!j.ok)throw new Error(j.error||'the server refused the record');
+ return j;
+}
+/* The first request from a freshly opened page is often dropped on the way
+   through Google's redirect, so try again quietly before admitting defeat. */
+const WAITS=[0,1500,4000,9000];
+async function send(rec){
+ if(!CONFIG.ENDPOINT)throw new Error('this page has no submission address set');
+ const body=JSON.stringify(payloadFor(rec));
+ let last;
+ for(let i=0;i<WAITS.length;i++){
+  if(WAITS[i])await new Promise(r=>setTimeout(r,WAITS[i]));
+  try{return await postOnce(body)}
+  catch(e){
+   last=e;
+   if(/refused the record/.test(e.message))throw e;
+   if(i<WAITS.length-1)$('#status').textContent='Sending\u2026 (attempt '+(i+2)+')';
+  }
+ }
+ throw last;
+}
+function addHistory(rec){
+ const slim=Object.assign({},rec);
+ IMGS.forEach(([s])=>{delete slim['_img'+s]});
+ records=[slim,...readLS(HIST,[])].slice(0,50); writeLS(HIST,records);
+}
+function renderPending(){
+ const b=$('#retry'); if(!b)return;
+ b.hidden=!pending.length; b.textContent='Retry '+pending.length+' unsent';
+}
+async function flush(){
+ if(!pending.length){renderPending();return}
+ const b=$('#retry'); if(b)b.disabled=true;
+ let sent=0, failed=null;
+ while(pending.length){
+  try{await send(pending[0]); addHistory(pending.shift()); writeLS(OUT,pending); sent++}
+  catch(e){failed=e;break}
+ }
+ if(b)b.disabled=false;
+ renderPending(); renderRecs();
+ if(sent&&!failed)$('#status').textContent=sent+' record'+(sent===1?'':'s')+' submitted. '+updateStatusText();
+ if(failed)$('#status').innerHTML='<b>Not sent:</b> '+esc(failed.message)+'. '+pending.length+' record'+(pending.length===1?' is':'s are')+' kept on this device. Press Retry unsent.';
+}
+async function submit(){
+ const p=problems();
+ if(p.length){showErr=true;markBad(p);$('#status').innerHTML=`<b>${p.length}</b> to fix before submitting. First: ${esc(p[0].m)}`;return}
+ showErr=false;
+ const rec=buildRecord();
+ rec.record_id=((rec.fields.rescue_id||rec.fields.operator||'rescue')+'-'+(rec.fields.attempt_number||'')).replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-|-$/g,'').slice(0,44)+'-'+Date.now().toString(36);
+ IMGS.forEach(([s])=>{rec['_img'+s]=st.imgs[s]?{name:st.imgs[s].name,dataUrl:st.imgs[s].dataUrl}:null});
+ pending.push(rec); writeLS(OUT,pending); renderPending();
+ IMGS.forEach(([s])=>{st.imgs[s]=null;st.v['image_'+s+'_comment']=''});
+ ['rescue_id','attempt_number','went_wrong','next_time','wish_had'].forEach(k=>st.v[k]='');
+ saveDraft(); renderForm();
+ $('#status').textContent='Sending…';
+ /* Hand the send to a fresh task rather than running it inside this click:
+    sending from inside the handler, straight after the re-render, fails
+    against the Apps Script endpoint while the same call from an idle page
+    succeeds. */
+ setTimeout(flush,300);
+}
+
+/* ---------- records ---------- */
+function renderRecs(){
+ const t=$('#recsT'), sub=$('#recsSub');
+ if(!records.length){t.innerHTML='';sub.textContent='Nothing submitted from this device yet.';return}
+ sub.textContent='Records submitted from this device. transfections.csv gives one row per rescue attempt.';
+ const rows=records.slice().sort((a,b)=>String(b.submitted_at).localeCompare(String(a.submitted_at)));
+ t.innerHTML=`<thead><tr><th>Rescue</th><th>Attempt</th><th>Date</th><th>Cells</th><th>mCherry</th><th>LF rescued</th><th>LF -NP</th><th>Vials</th><th>Issues noted</th><th>Submitted by</th></tr></thead><tbody>`+
+  rows.map(r=>{const f=r.fields||{};
+   const wrong=String(f.went_wrong||'').trim(), issue=wrong&&wrong!==NA;
+   const cells=f.cell_line==='Other'?f.cell_line_other:f.cell_line;
+   return `<tr><td class="mono">${esc(f.rescue_id)||'—'}</td><td class="n">${esc(f.attempt_number)}</td><td class="mono">${esc(f.transfection_date)}</td><td>${esc(cells)}</td>
+   <td>${esc(f.mcherry_signal)||'—'}</td><td>${esc(f.lf_rescued_result)||'—'}</td><td>${esc(f.lf_np_result)||'—'}</td>
+   <td class="n">${esc(f.vial_count)||'—'}</td>
+   <td>${issue?`<span class="flag">issue</span>${esc(wrong.slice(0,70))}${wrong.length>70?'\u2026':''}`:'<span style="color:var(--dim)">none noted</span>'}</td>
+   <td>${esc(f.operator||'')}</td></tr>`}).join('')+`</tbody>`;
+}
+
+/* ---------- wiring ---------- */
+$('#submit').addEventListener('click',submit);
+$('#copyRow').addEventListener('click',()=>{const rec=buildRecord();rec.record_id='(draft)';offer('transfection-draft.csv',transfectionsCSV([rec]))});
+$('#expAssay').addEventListener('click',()=>{records.length?offer('transfections.csv',transfectionsCSV(records)):($('#status').textContent='Nothing to export yet.')});
+
+renderForm(); updateStatus();
+
+/* ---------- capabilities ---------- */
+const note=(msg,warn)=>{const n=$('#access');n.hidden=false;n.className='note'+(warn?' warn':'');n.innerHTML=msg};
+pending=readLS(OUT,[]); records=readLS(HIST,[]);
+renderPending(); renderRecs(); updateStatus();
+$('#retry').addEventListener('click',flush);
+window.addEventListener('online',()=>{if(pending.length&&CONFIG.ENDPOINT)flush()});
+/* Nothing is said while the form is working normally. The only standing
+   message is the one that matters to whoever is filling it in: this copy
+   cannot send, so do not start work in it. */
+if(!CONFIG.ENDPOINT)note('This form is not set up to send anything yet, so nothing you enter here will reach the study team. Please let them know before you fill it in.',true);
+else if(pending.length){
+ note(pending.length+' record'+(pending.length===1?'':'s')+' from an earlier session '+(pending.length===1?'has':'have')+' not been sent yet. Trying again now.',true);
+ flush();
+}
+}
+</script>
+</body>
+</html>

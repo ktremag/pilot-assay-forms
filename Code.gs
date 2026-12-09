@@ -111,6 +111,7 @@ function saveImages_(p, cfg) {
   var images = p.images || {};
   if (!cfg.images.some(function (k) { return images[k] && images[k].dataUrl; })) return out;
   var folder = folder_(cfg.folder);
+  var who = operator_(p), stem = (who ? who + '-' : '') + (p.record_id || 'record');
   cfg.images.forEach(function (k) {
     var im = images[k];
     if (!im || !im.dataUrl) return;
@@ -118,13 +119,20 @@ function saveImages_(p, cfg) {
     if (!m || !/^image\//.test(m[1])) return; // only accept actual images
     try {
       var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1],
-        (p.record_id || 'record') + '-' + k + '.jpg');
+        stem + '-' + k + '.jpg');
       out[k] = folder.createFile(blob).getUrl();
     } catch (err) {
       out[k] = 'upload failed: ' + String(err && err.message || err);
     }
   });
   return out;
+}
+
+/** The submitter's pseudonymous name, slugged, so image names read as theirs. */
+function operator_(p) {
+  var cols = (p.assay && p.assay.columns) || [], at = cols.indexOf('operator');
+  var name = at < 0 ? '' : String((p.assay && p.assay.values || [])[at] || '');
+  return name.toLowerCase().split(/[^a-z0-9]+/).filter(String).join('-').slice(0, 32);
 }
 
 function folder_(name) {

@@ -420,17 +420,20 @@ async function pickRaw(e){
   saveDraft(); renderImgs(); updateStatus();
  }catch(err){txt.textContent=(err&&err.message)||'Could not read that file.'}
 }
+const RAWHINT='The file the plate reader produced (.xlsx, .csv, .txt \u2026), attached as it came off the instrument.';
+const kbText=n=>(n<1?'<1':n)+' KB';
 function renderImgs(){
  IMGS.forEach(([s])=>{
   const im=st.imgs[s], prev=$('#'+s+'Prev'), txt=$('#'+s+'Txt'), box=$('#drop'+s.charAt(0).toUpperCase()+s.slice(1));
   if(!prev)return;
   prev.innerHTML='';
   if(im&&im.dataUrl){const el=document.createElement('img');el.src=im.dataUrl;el.alt='';prev.appendChild(el);
-   txt.textContent='Attached: '+im.name+' ('+im.kb+' KB)'; box.classList.add('has')}
+   txt.textContent='Attached: '+im.name+' ('+kbText(im.kb)+')'; box.classList.add('has')}
   else box.classList.remove('has');
  });
  const r=st.files.raw, rp=$('#rawPrev'), rt=$('#rawTxt'), rbox=$('#dropRaw');
- if(r){rp.textContent='Attached: '+r.name+' ('+r.kb+' KB)';rbox.classList.add('has')}
+ rt.textContent=RAWHINT;
+ if(r){rp.textContent='Attached: '+r.name+' ('+kbText(r.kb)+')';rbox.classList.add('has')}
  else{rp.textContent='';rbox.classList.remove('has')}
  const n=$('#imgNote');
  if(n)n.textContent='Images are resized to '+CONFIG.MAX_IMAGE_PX+' px on the long edge; the raw file is attached as-is (up to '+CONFIG.MAX_FILE_MB+' MB).';

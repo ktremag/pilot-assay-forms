@@ -60,7 +60,7 @@ function doPost(e) {
        minigenome form readings. The transfection form sends neither. */
     if (cfg.rows) {
       var block = p[cfg.rows] || {};
-      (block.rows || []).forEach(function (row) { appendRow_(ss, cfg.rowsSheet, block.columns || [], row); });
+      appendRows_(ss, cfg.rowsSheet, block.columns || [], block.rows || []);
     }
 
     return json_({ ok: true, record_id: p.record_id || '' });
@@ -99,6 +99,17 @@ function safe_(v) {
 
 /** Append a row, widening the header when the form gains a column. */
 function appendRow_(ss, name, cols, vals) {
+  appendRows_(ss, name, cols, [vals]);
+}
+
+/**
+ * Append rows to a sheet, matching values to the header by column name and
+ * widening the header where the form has sent a column the sheet lacks.
+ * Every row goes in one write: a 96-well plate sends 96 of them, and writing
+ * those one at a time left the form sitting on "Sending..." for a minute.
+ */
+function appendRows_(ss, name, cols, rows) {
+  if (!rows.length) return;
   var sh = ss.getSheetByName(name) || ss.insertSheet(name);
   var width = sh.getLastColumn();
   var header = (sh.getLastRow() > 0 && width > 0)
@@ -110,13 +121,16 @@ function appendRow_(ss, name, cols, vals) {
     sh.getRange(1, 1, 1, header.length).setValues([header]);
     sh.setFrozenRows(1);
   }
-  var row = [];
-  for (var i = 0; i < header.length; i++) row.push('');
-  cols.forEach(function (c, i) {
-    var at = header.indexOf(String(c));
-    if (at >= 0) row[at] = (vals[i] === undefined || vals[i] === null) ? '' : safe_(vals[i]);
+  var at = cols.map(function (c) { return header.indexOf(String(c)); });
+  var out = rows.map(function (vals) {
+    var row = [];
+    for (var i = 0; i < header.length; i++) row.push('');
+    at.forEach(function (j, i) {
+      if (j >= 0) row[j] = (vals[i] === undefined || vals[i] === null) ? '' : safe_(vals[i]);
+    });
+    return row;
   });
-  sh.appendRow(row);
+  sh.getRange(sh.getLastRow() + 1, 1, out.length, header.length).setValues(out);
 }
 
 /** Write this form's images to its Drive folder, return links by image key. */

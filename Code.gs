@@ -12,16 +12,16 @@
  *     index.html (plaque and transfection share one endpoint).
  *
  * Routing: each record carries a form_type ("plaque" by default,
- * "transfection" for the rescue form). Plaque records go to the "Assays"
- * and "Wells" sheets, transfection records to "Transfections"; images go
+ * "transfection" for the rescue form). Plaque records go to the "Plaque Assays"
+ * and "Plaque Assay Wells" sheets, transfection records to "PR8 Transfections"; images go
  * to a Drive folder per form. Re-deploy note: after editing this file,
  * use Deploy > Manage deployments > edit > New version, or the URL keeps
  * serving the old code.
  */
 
 var FORMS = {
-  plaque:       { sheet: 'Assays',       folder: 'Plaque assay images',  images: ['pre', 'post'] },
-  transfection: { sheet: 'Transfections', folder: 'Transfection images', images: ['pre', 'preh', 'lfr', 'lfn'] }
+  plaque:       { sheet: 'Plaque Assays',       folder: 'Plaque assay images',  images: ['pre', 'post'] },
+  transfection: { sheet: 'PR8 Transfections', folder: 'Transfection images', images: ['pre', 'preh', 'lfr', 'lfn'] }
 };
 
 function doPost(e) {
@@ -47,7 +47,7 @@ function doPost(e) {
 
     /* Per-well rows exist only for the plaque form. */
     var w = p.wells || {};
-    (w.rows || []).forEach(function (row) { appendRow_(ss, 'Wells', w.columns || [], row); });
+    (w.rows || []).forEach(function (row) { appendRow_(ss, 'Plaque Assay Wells', w.columns || [], row); });
 
     return json_({ ok: true, record_id: p.record_id || '' });
   } catch (err) {

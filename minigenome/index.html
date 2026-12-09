@@ -125,8 +125,8 @@ display:grid;place-content:center;gap:1px;cursor:pointer;padding:2px;min-width:0
   <h3>Plate map &amp; readings</h3>
   <p class="cap">Assign each well its transfection condition, then enter the luminescence reading per well.</p>
   <div class="conds" id="condBlock">
-    <label for="condNew">Conditions on this plate</label>
-    <p class="hint" style="margin:4px 0 8px">Name each one the way you would in your own notes. They become the brushes for the map below.</p>
+    <label for="condNew">Other conditions on this plate</label>
+    <p class="hint" style="margin:4px 0 8px">The PB2 panel is already on the map. Add anything else this plate carried, named the way you would in your own notes.</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
       <input id="condNew" type="text" maxlength="24" placeholder="Name a condition">
       <button type="button" class="chip" id="condAdd">Add</button>
@@ -295,12 +295,17 @@ const FIELDS=S.flatMap(s=>s.f);
 const SEC={}; S.forEach(sec=>sec.f.forEach(f=>{SEC[f.k]=sec}));
 const secHidden=f=>{const sec=SEC[f.k]; return !!(sec&&sec.cond&&!sec.cond(st.v))};
 
+/* The variant panel under test, given to every participant. Controls are not
+   listed anywhere: deciding those is part of the task. */
+const PANEL=['WT','V1','V2','V3','V4'];
+const allConds=()=>PANEL.concat(st.conds);
+
 const IMGS=[['pre','Pre-transfection cell image','A photo of the monolayer before transfection.'],
             ['mch','mCherry signal image','Fluorescence image of the mCherry control, if taken.'],
             ['preh','Pre-readout plate image','The plate just before the Bright-Glo read, or after any wash.']];
 
 
-const st={v:{},na:{},imgs:{},files:{raw:null},wells:{},conds:[],sel:null,mode:'assign',brush:''};
+const st={v:{},na:{},imgs:{},files:{raw:null},wells:{},conds:[],sel:null,mode:'assign',brush:'WT'};
 FIELDS.forEach(f=>{st.v[f.k]=''; if(f.us)st.v[f.k+'_unit']=f.us[0];});
 IMGS.forEach(([s])=>st.imgs[s]=null);
 st.v.transfection_date=new Date().toLocaleDateString('en-CA');
@@ -463,13 +468,13 @@ function renderConds(){
  const box=$('#condList'); if(!box)return;
  box.innerHTML=st.conds.length
   ? st.conds.map(c=>`<span class="cond">${esc(c)}<button type="button" data-rm="${esc(c)}" aria-label="Remove ${esc(c)}">&times;</button></span>`).join('')
-  : '<p class="hint" style="margin:0">Nothing listed yet. Add a condition to start painting the map.</p>';
+  : '<p class="hint" style="margin:0">Nothing added yet.</p>';
  $$('[data-rm]',box).forEach(b=>b.addEventListener('click',()=>removeCond(b.dataset.rm)));
 }
 function addCond(){
  const inp=$('#condNew'), name=(inp.value||'').trim();
  if(!name)return;
- if(st.conds.some(c=>c.toLowerCase()===name.toLowerCase())){$('#status').textContent='That condition is already on the list.';inp.value='';return}
+ if(allConds().some(c=>c.toLowerCase()===name.toLowerCase())){$('#status').textContent='That condition is already on the map.';inp.value='';return}
  st.conds.push(name); inp.value=''; st.brush=name;
  saveDraft(); renderConds(); renderBrushes(); renderPlate(); updateStatus();
 }
@@ -486,11 +491,11 @@ function removeCond(name){
 }
 function renderBrushes(){
  const b=$('#brushes');
- b.innerHTML=st.conds.map(c=>`<button class="chip" data-b="${esc(c)}" aria-pressed="${st.brush===c}">${esc(c)}</button>`).join('')
-  +(st.conds.length?`<button class="chip" data-b="unused" aria-pressed="${st.brush==='unused'}">Not used</button>`:'');
+ b.innerHTML=allConds().map(c=>`<button class="chip" data-b="${esc(c)}" aria-pressed="${st.brush===c}">${esc(c)}</button>`).join('')
+  +`<button class="chip" data-b="unused" aria-pressed="${st.brush==='unused'}">Not used</button>`;
  $$('[data-b]',b).forEach(x=>x.addEventListener('click',()=>{st.brush=x.dataset.b;renderBrushes()}));
  const show=st.mode==='assign';
- b.hidden=!show; $('#brushLb').hidden=!show||!st.conds.length; $('#fillBlocks').hidden=!show||!st.conds.length;
+ b.hidden=!show; $('#brushLb').hidden=!show; $('#fillBlocks').hidden=!show;
  $('#condBlock').hidden=!show;
 }
 function wellHTML(id){
@@ -532,12 +537,12 @@ function renderEditor(){
  const id=st.sel,x=w(id);
  if(st.mode==='assign'){
   e.innerHTML=`<h4>Well ${esc(id)}</h4><div class="erow">
-  <div><label for="eCond">Condition</label><select id="eCond"><option value="">Not used</option>${st.conds.map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>`;
+  <div><label for="eCond">Condition</label><select id="eCond"><option value="">Not used</option>${allConds().map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>`;
   $('#eCond').addEventListener('change',ev=>{x.cond=ev.target.value;if(!x.cond)x.n='';saveDraft();renderPlate();updateStatus()});
  }else{
   e.innerHTML=`<h4>Well ${esc(id)} &mdash; ${esc(x.cond||'no condition assigned')}</h4><div class="erow">
   <div><label for="eRead">Luminescence</label><input id="eRead" type="number" inputmode="decimal" value="${esc(x.n)}"></div>
-  <div><label for="eCond2">Condition</label><select id="eCond2"><option value="">Not used</option>${st.conds.map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
+  <div><label for="eCond2">Condition</label><select id="eCond2"><option value="">Not used</option>${allConds().map(c=>`<option${x.cond===c?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
   <p class="hint">Enter saves and moves to the next well.</p>`;
   $('#eRead').addEventListener('input',ev=>{x.n=ev.target.value;saveDraft();updateStatus();
    const btn=$(`[data-w="${id}"]`);
@@ -556,12 +561,12 @@ function renderEditor(){
 function fillBlocks(){
  const ids=wellIds();
  const reps=Math.max(1,parseInt(st.v.reps)||4);
- if(!st.conds.length){$('#status').textContent='List the conditions on this plate first.';return}
- if(ids.length<st.conds.length*reps){$('#status').textContent='This plate has '+ids.length+' wells; '+st.conds.length+' conditions in blocks of '+reps+' need '+(st.conds.length*reps)+'. Paint conditions by hand or reduce the replicates.';return}
+ const list=allConds();
+ if(ids.length<list.length*reps){$('#status').textContent='This plate has '+ids.length+' wells; '+list.length+' conditions in blocks of '+reps+' need '+(list.length*reps)+'. Paint conditions by hand or reduce the replicates.';return}
  let k=0; st.wells={};
- st.conds.forEach(c=>{for(let i=0;i<reps;i++,k++){st.wells[ids[k]]={cond:c,n:''}}});
+ list.forEach(c=>{for(let i=0;i<reps;i++,k++){st.wells[ids[k]]={cond:c,n:''}}});
  saveDraft();renderPlate();updateStatus();
- $('#status').textContent=st.conds.length+' conditions painted in blocks of '+reps+' from well A1. Adjust any well that differs.';
+ $('#status').textContent=list.length+' conditions painted in blocks of '+reps+' from well A1. Adjust any well that differs.';
 }
 /* paste import */
 function pasteImport(){
@@ -599,8 +604,7 @@ function problems(){
  });
  const ids=wellIds();
  const painted=ids.filter(id=>w(id).cond&&w(id).cond!=='unused');
- if(!st.conds.length)p.push({k:'w',m:'No conditions listed for this plate'});
- else if(!painted.length)p.push({k:'w',m:'No conditions assigned on the plate map'});
+ if(!painted.length)p.push({k:'w',m:'No conditions assigned on the plate map'});
  /* Soft: a well that was set up but could not be read still belongs in the
     record, so a missing reading is counted and highlighted but does not hold
     the plate back. Everything else here has to be answered. */

@@ -579,7 +579,10 @@ function renderEditor(){
     btn.classList.toggle('s-pending',x.n==='');btn.classList.toggle('s-count',x.n!=='');
     btn.classList.toggle('need',showErr&&(x.n===''||x.dil===''))}});
   c.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();
-   const nx=ids[ids.indexOf(id)+1];
+   /* Walk to the next well that is actually being counted. Stepping to the very
+      next well on the plate strands the cursor on the first unused well of the
+      row, which is where a part-filled dilution series always ends. */
+   const nx=ids.slice(ids.indexOf(id)+1).find(o=>w(o).state==='count');
    if(nx){st.sel=nx;renderPlate();const n2=$('#eCount');if(n2){n2.focus();n2.select()}}}});
  }
 }

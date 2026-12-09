@@ -9,6 +9,7 @@ page; submissions go to a Google Sheet through an Apps Script endpoint.
 | --- | --- | --- |
 | Plaque assay | [/plaque/](https://ktremag.github.io/pilot-assay-forms/plaque/) | `plaque/index.html` |
 | Transfection & virus rescue | [/transfection/](https://ktremag.github.io/pilot-assay-forms/transfection/) | `transfection/index.html` |
+| Minigenome replication assay | [/minigenome/](https://ktremag.github.io/pilot-assay-forms/minigenome/) | `minigenome/index.html` |
 
 ## Files
 
@@ -17,13 +18,14 @@ page; submissions go to a Google Sheet through an Apps Script endpoint.
 | `index.html` | Landing page listing the forms. |
 | `plaque/index.html` | The plaque assay form. Self-contained; no build step. |
 | `transfection/index.html` | The transfection / virus rescue form (one record per rescue attempt, all harvest timepoints). Self-contained; no build step. |
-| `Code.gs` | The Apps Script that receives submissions from both forms and writes them to the Sheet. |
+| `minigenome/index.html` | The minigenome replication assay form (condition panel on a 96-well map, a luminescence reading per well, paste-import from the reader export). Self-contained; no build step. |
+| `Code.gs` | The Apps Script that receives submissions from all three forms and writes them to the Sheet. |
 
 ## How it fits together
 
 A form posts a JSON record to an Apps Script web app, which appends it to the
 spreadsheet and saves any images to a per-form Drive folder, putting their
-links in the row. The two forms share one endpoint; each record carries a
+links in the row. The three forms share one endpoint; each record carries a
 `form_type` that routes it.
 
 - Plaque: `Plaque Assays` — one row per plate, every field plus eight columns per
@@ -31,6 +33,9 @@ links in the row. The two forms share one endpoint; each record carries a
   images in "Plaque assay images".
 - Transfection: `PR8 Transfections` — one row per rescue attempt; images in
   "Transfection images".
+- Minigenome: `Minigenome Assays` — one row per plate; `Minigenome Readings` —
+  one row per well, with its condition and luminescence; images and the plate
+  reader export in "Minigenome images", the export's link in the row.
 
 ## Changing a form
 
@@ -58,9 +63,9 @@ is always safe.
 
 ## The shared runtime, and lifting it out
 
-The two forms share the offline queue, the resend-safe record IDs, the CSV
+The three forms share the offline queue, the resend-safe record IDs, the CSV
 builders and the styling. That shared runtime is currently duplicated, one
-copy inside each form's `index.html` — fix things in both places. The lift
-into a shared file is still worth doing now that the seam between "runtime"
-and "this form's schema" is known from two examples rather than guessed from
-one.
+copy inside each form's `index.html` — fix things in all three. The lift
+into a shared file is overdue: with three forms the seam between "runtime"
+and "this form's schema" is well established, and every fix now has to be
+made three times.

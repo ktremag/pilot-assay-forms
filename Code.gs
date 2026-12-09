@@ -12,16 +12,26 @@
  *     index.html (plaque and transfection share one endpoint).
  *
  * Routing: each record carries a form_type ("plaque" by default,
- * "transfection" for the rescue form). Plaque records go to the "Plaque Assays"
- * and "Plaque Assay Wells" sheets, transfection records to "PR8 Transfections"; images go
- * to a Drive folder per form. Re-deploy note: after editing this file,
- * use Deploy > Manage deployments > edit > New version, or the URL keeps
- * serving the old code.
+ * "transfection" for the rescue form, "minigenome" for the replication
+ * assay). Each form has its own sheet, its own Drive folder for images, and
+ * optionally a second sheet holding one row per well.
+ *
+ * Re-deploy note: after editing this file, use Deploy > Manage deployments >
+ * edit > New version, or the URL keeps serving the old code.
  */
 
 var FORMS = {
-  plaque:       { sheet: 'Plaque Assays',       folder: 'Plaque assay images',  images: ['pre', 'post'] },
-  transfection: { sheet: 'PR8 Transfections', folder: 'Transfection images', images: ['pre', 'preh', 'lfr', 'lfn'] }
+  plaque: {
+    sheet: 'Plaque Assays', folder: 'Plaque assay images', images: ['pre', 'post'],
+    rows: 'wells', rowsSheet: 'Plaque Assay Wells'
+  },
+  transfection: {
+    sheet: 'PR8 Transfections', folder: 'Transfection images', images: ['pre', 'preh', 'lfr', 'lfn']
+  },
+  minigenome: {
+    sheet: 'Minigenome Assays', folder: 'Minigenome images', images: ['pre', 'mch', 'preh'],
+    rows: 'readings', rowsSheet: 'Minigenome Readings', rawFile: true
+  }
 };
 
 function doPost(e) {
@@ -43,11 +53,15 @@ function doPost(e) {
     var urls = saveImages_(p, cfg);
     var cols = (p.assay && p.assay.columns || []).concat(cfg.images.map(function (k) { return 'image_' + k + '_url'; }));
     var vals = (p.assay && p.assay.values || []).concat(cfg.images.map(function (k) { return urls[k] || ''; }));
+    if (cfg.rawFile) { cols.push('raw_file_url'); vals.push(saveRawFile_(p, cfg)); }
     appendRow_(ss, cfg.sheet, cols, vals);
 
-    /* Per-well rows exist only for the plaque form. */
-    var w = p.wells || {};
-    (w.rows || []).forEach(function (row) { appendRow_(ss, 'Plaque Assay Wells', w.columns || [], row); });
+    /* A second sheet of one row per well: the plaque form sends wells, the
+       minigenome form readings. The transfection form sends neither. */
+    if (cfg.rows) {
+      var block = p[cfg.rows] || {};
+      (block.rows || []).forEach(function (row) { appendRow_(ss, cfg.rowsSheet, block.columns || [], row); });
+    }
 
     return json_({ ok: true, record_id: p.record_id || '' });
   } catch (err) {
@@ -133,6 +147,23 @@ function operator_(p) {
   var cols = (p.assay && p.assay.columns) || [], at = cols.indexOf('operator');
   var name = at < 0 ? '' : String((p.assay && p.assay.values || [])[at] || '');
   return name.toLowerCase().split(/[^a-z0-9]+/).filter(String).join('-').slice(0, 32);
+}
+
+/** Store the plate-reader export, if one came with the record. */
+function saveRawFile_(p, cfg) {
+  var f = (p.files || [])[0];
+  if (!f || !f.dataUrl) return '';
+  var m = /^data:([^;]*);base64,(.*)$/.exec(f.dataUrl);
+  if (!m) return '';
+  try {
+    var who = operator_(p);
+    var name = String(f.name || 'reader-export').replace(/[\/\\:*?"<>|]+/g, '-');
+    var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1] || 'application/octet-stream',
+      (who ? who + '-' : '') + (p.record_id || 'record') + '-' + name);
+    return folder_(cfg.folder).createFile(blob).getUrl();
+  } catch (err) {
+    return 'upload failed: ' + String(err && err.message || err);
+  }
 }
 
 function folder_(name) {

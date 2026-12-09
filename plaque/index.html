@@ -710,7 +710,7 @@ const WCOLS=['dilution','state','count','titer_pfu_ml','cnd_reason','control_typ
 const COLS=(()=>{const c=['record_id','submitted_at','titer_pfu_ml','titer_dilutions_used','titer_wells_used','titer_cv_pct','titer_in_countable_range','counting_methods_used','counters'];
  FIELDS.forEach(f=>{c.push(f.k); if(f.us)c.push(f.k+'_unit')});
  c.push('plate_rows','plate_cols','image_pre_file','image_pre_comment','image_post_file','image_post_comment'); return c})();
-const q=v=>{const s=v==null?'':String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const q=v=>{if(typeof v==='number'&&isFinite(v))return String(v);const s=v==null?'':String(v);const t=/^[=+\-@\t\r]/.test(s)?"'"+s:s;return /[",\n]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
 const wellOrder=rows=>{const o=[];rows.forEach(r=>r.wells.forEach(x=>{if(!o.includes(x.well))o.push(x.well)}));
  return o.sort((a,b)=>a.charCodeAt(0)-b.charCodeAt(0)||parseInt(a.slice(1),10)-parseInt(b.slice(1),10))};
 const assayHead=order=>[...COLS,...order.flatMap(id=>WCOLS.map(c=>id+'_'+c))];

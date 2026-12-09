@@ -8,7 +8,7 @@ page; submissions go to a Google Sheet through an Apps Script endpoint.
 | Form | Live | Source |
 | --- | --- | --- |
 | Plaque assay | [/plaque/](https://ktremag.github.io/pilot-assay-forms/plaque/) | `plaque/index.html` |
-| Transfection | not built yet | — |
+| Transfection & virus rescue | [/transfection/](https://ktremag.github.io/pilot-assay-forms/transfection/) | `transfection/index.html` |
 
 ## Files
 
@@ -16,16 +16,21 @@ page; submissions go to a Google Sheet through an Apps Script endpoint.
 | --- | --- |
 | `index.html` | Landing page listing the forms. |
 | `plaque/index.html` | The plaque assay form. Self-contained; no build step. |
-| `Code.gs` | The Apps Script that receives submissions and writes them to the Sheet. |
+| `transfection/index.html` | The transfection / virus rescue form (one record per rescue attempt, all harvest timepoints). Self-contained; no build step. |
+| `Code.gs` | The Apps Script that receives submissions from both forms and writes them to the Sheet. |
 
 ## How it fits together
 
 A form posts a JSON record to an Apps Script web app, which appends it to the
-spreadsheet and saves any images to a Drive folder called
-"Plaque assay images", putting their links in the row.
+spreadsheet and saves any images to a per-form Drive folder, putting their
+links in the row. The two forms share one endpoint; each record carries a
+`form_type` that routes it.
 
-- `Assays` — one row per plate, every field plus eight columns per well.
-- `Wells` — the same per-well data in long form, one row per well.
+- Plaque: `Assays` — one row per plate, every field plus eight columns per
+  well; `Wells` — the same per-well data in long form, one row per well;
+  images in "Plaque assay images".
+- Transfection: `Transfections` — one row per rescue attempt; images in
+  "Transfection images".
 
 ## Changing a form
 
@@ -51,10 +56,11 @@ confirmed, a reply lost on the way back would otherwise write the plate twice.
 The script keeps a record's `record_id` unique and ignores a repeat, so a retry
 is always safe.
 
-## Adding the second form
+## The shared runtime, and lifting it out
 
-The two forms will share the plate map, the offline queue, the resend-safe
-record IDs, the CSV builders and the styling. That shared runtime is still
-inside `plaque/index.html`; it should be lifted into a shared file at the point
-the transfection form is written, when the seam between "runtime" and "this
-form's schema" is known from two examples rather than guessed from one.
+The two forms share the offline queue, the resend-safe record IDs, the CSV
+builders and the styling. That shared runtime is currently duplicated, one
+copy inside each form's `index.html` — fix things in both places. The lift
+into a shared file is still worth doing now that the seam between "runtime"
+and "this form's schema" is known from two examples rather than guessed from
+one.

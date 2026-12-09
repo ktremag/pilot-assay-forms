@@ -1,5 +1,5 @@
 /**
- * Plaque Assay Record — submission endpoint.
+ * Assay form submission endpoint — plaque assay and transfection/rescue.
  *
  * Setup
  *  1. Make a blank Google Sheet. Extensions > Apps Script.
@@ -8,34 +8,44 @@
  *       Execute as:      Me
  *       Who has access:  Anyone
  *     Deploy, authorise when asked, copy the /exec web app URL.
- *  4. Paste that URL into CONFIG.ENDPOINT at the top of index.html.
+ *  4. Paste that URL into CONFIG.ENDPOINT at the top of each form's
+ *     index.html (plaque and transfection share one endpoint).
  *
- * Re-deploy note: after editing this file, use Deploy > Manage deployments >
- * edit > New version, or the URL keeps serving the old code.
+ * Routing: each record carries a form_type ("plaque" by default,
+ * "transfection" for the rescue form). Plaque records go to the "Assays"
+ * and "Wells" sheets, transfection records to "Transfections"; images go
+ * to a Drive folder per form. Re-deploy note: after editing this file,
+ * use Deploy > Manage deployments > edit > New version, or the URL keeps
+ * serving the old code.
  */
 
-var IMAGE_FOLDER = 'Plaque assay images';
+var FORMS = {
+  plaque:       { sheet: 'Assays',       folder: 'Plaque assay images',  images: ['pre', 'post'] },
+  transfection: { sheet: 'Transfections', folder: 'Transfection images', images: ['pre', 'preh', 'lfr', 'lfn'] }
+};
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
     if (!e || !e.postData || !e.postData.contents) throw new Error('empty request');
     var p = JSON.parse(e.postData.contents);
+    var cfg = FORMS[p.form_type] || FORMS.plaque;
     lock.waitLock(25000);
     var ss = SpreadsheetApp.getActive();
 
     /* The form resends a record whenever it did not see a confirmation, so a
-       reply lost on the way back would otherwise write the plate twice. Each
+       reply lost on the way back would otherwise write the record twice. Each
        record_id is written once and only once. */
-    if (p.record_id && alreadyRecorded_(ss, p.record_id)) {
+    if (p.record_id && alreadyRecorded_(ss, p.record_id, cfg.sheet)) {
       return json_({ ok: true, record_id: p.record_id, duplicate: true });
     }
 
-    var img = saveImages_(p);
-    var cols = (p.assay && p.assay.columns || []).concat(['image_pre_url', 'image_post_url']);
-    var vals = (p.assay && p.assay.values || []).concat([img.pre, img.post]);
-    appendRow_(ss, 'Assays', cols, vals);
+    var urls = saveImages_(p, cfg);
+    var cols = (p.assay && p.assay.columns || []).concat(cfg.images.map(function (k) { return 'image_' + k + '_url'; }));
+    var vals = (p.assay && p.assay.values || []).concat(cfg.images.map(function (k) { return urls[k] || ''; }));
+    appendRow_(ss, cfg.sheet, cols, vals);
 
+    /* Per-well rows exist only for the plaque form. */
     var w = p.wells || {};
     (w.rows || []).forEach(function (row) { appendRow_(ss, 'Wells', w.columns || [], row); });
 
@@ -47,9 +57,9 @@ function doPost(e) {
   }
 }
 
-/** Has this record_id already been written to the Assays sheet? */
-function alreadyRecorded_(ss, id) {
-  var sh = ss.getSheetByName('Assays');
+/** Has this record_id already been written to this sheet? */
+function alreadyRecorded_(ss, id, sheetName) {
+  var sh = ss.getSheetByName(sheetName);
   if (!sh || sh.getLastRow() < 2 || sh.getLastColumn() < 1) return false;
   var header = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
   var col = header.indexOf('record_id');
@@ -62,7 +72,15 @@ function alreadyRecorded_(ss, id) {
 }
 
 function doGet() {
-  return json_({ ok: true, message: 'Plaque assay endpoint is live. Records are posted here.' });
+  return json_({ ok: true, message: 'Assay form endpoint is live. Records are posted here (form_type: plaque or transfection).' });
+}
+
+/* Sheets and Excel read a leading = + - @ as a formula, and free-text fields
+   are attacker-controllable, so escape strings on write. Numbers are untouched,
+   so real negative values still arrive as numbers. */
+function safe_(v) {
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(v)) return "'" + v;
+  return v;
 }
 
 /** Append a row, widening the header when the form gains a column. */
@@ -82,25 +100,25 @@ function appendRow_(ss, name, cols, vals) {
   for (var i = 0; i < header.length; i++) row.push('');
   cols.forEach(function (c, i) {
     var at = header.indexOf(String(c));
-    if (at >= 0) row[at] = (vals[i] === undefined || vals[i] === null) ? '' : vals[i];
+    if (at >= 0) row[at] = (vals[i] === undefined || vals[i] === null) ? '' : safe_(vals[i]);
   });
   sh.appendRow(row);
 }
 
-/** Write the two images to Drive, return their links. */
-function saveImages_(p) {
-  var out = { pre: '', post: '' };
+/** Write this form's images to its Drive folder, return links by image key. */
+function saveImages_(p, cfg) {
+  var out = {};
   var images = p.images || {};
-  if (!images.pre && !images.post) return out;
-  var folder = folder_(IMAGE_FOLDER);
-  ['pre', 'post'].forEach(function (k) {
+  if (!cfg.images.some(function (k) { return images[k] && images[k].dataUrl; })) return out;
+  var folder = folder_(cfg.folder);
+  cfg.images.forEach(function (k) {
     var im = images[k];
     if (!im || !im.dataUrl) return;
     var m = /^data:([^;]+);base64,(.*)$/.exec(im.dataUrl);
-    if (!m) return;
+    if (!m || !/^image\//.test(m[1])) return; // only accept actual images
     try {
       var blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1],
-        (p.record_id || 'plate') + '-' + k + '.jpg');
+        (p.record_id || 'record') + '-' + k + '.jpg');
       out[k] = folder.createFile(blob).getUrl();
     } catch (err) {
       out[k] = 'upload failed: ' + String(err && err.message || err);
